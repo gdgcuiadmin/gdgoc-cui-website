@@ -37,6 +37,15 @@ service cloud.firestore {
       allow write: if isAuthenticated();
     }
 
+    // Email campaigns and their per-recipient progress (admin panel only)
+    match /campaigns/{campaignId} {
+      allow read, write: if isAuthenticated();
+
+      match /recipients/{recipientId} {
+        allow read, write: if isAuthenticated();
+      }
+    }
+
     // Newsletter subscribers rules
     match /newsletter_subscribers/{subscriberId} {
       allow read: if false;

@@ -49,7 +49,8 @@ Sign-in is email/password through Firebase Authentication. Signed-in admins can:
 
 - see counts for events, team members, gallery images and resources on the dashboard;
 - create, edit and delete **events**, **team members**, **gallery images** and **resources**;
-- create certificate entries for completed events by uploading a PDF template and an `.xlsx` attendee list, or remove existing entries.
+- create certificate entries for completed events by uploading a PDF template and an `.xlsx` attendee list, or remove existing entries;
+- send plain-text **email campaigns** to a pasted or uploaded list of recipients (see [Email](#email)).
 
 Image and file uploads go to Cloudinary.
 
@@ -63,12 +64,12 @@ Image and file uploads go to Cloudinary.
 | Data | Firebase Firestore | Firebase Firestore |
 | Auth | — | Firebase Authentication (email/password) |
 | Media | Cloudinary | Cloudinary |
-| Email | EmailJS (`@emailjs/browser`) | — |
+| Email | EmailJS (`@emailjs/browser`) | Gmail SMTP via Nodemailer (`packages/mail`) |
 | Certificates | `pdf-lib` for PDF generation | `xlsx` for attendee imports |
 | Hosting | Vercel | Vercel |
 | Tooling | pnpm workspaces, TypeScript | pnpm workspaces, TypeScript, ESLint |
 
-Firestore collections in use: `events`, `team_members`, `gallery_images`, `resources`, `event_certificates`. Access rules live in [`firestore.rules`](./firestore.rules) — public read, authenticated write.
+Firestore collections in use: `events`, `team_members`, `gallery_images`, `resources`, `event_certificates`, `campaigns`. Access rules live in [`firestore.rules`](./firestore.rules) — public read, authenticated write.
 
 ## Local development
 
@@ -138,6 +139,19 @@ The same nine values are needed by both apps, with different prefixes: `NEXT_PUB
 | Cloudinary upload preset | `NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET` | `VITE_CLOUDINARY_UPLOAD_PRESET` |
 
 Firebase values come from **Project settings → General → Your apps** in the Firebase console. The Cloudinary preset must allow unsigned uploads.
+
+The admin panel's email API also needs `GMAIL_USER` and `GMAIL_APP_PASSWORD` (server-only, never prefixed with `VITE_`).
+
+## Email
+
+Campaigns are sent from the club's Gmail account over SMTP (port 465) with an [App Password](https://myaccount.google.com/apppasswords); the account needs 2-Step Verification.
+
+- `packages/mail` holds the shared core: valibot schemas, recipient parsing, `{{name}}`/`{{email}}` templating and the Nodemailer sender.
+- `apps/admin/api/send.ts` is a Vercel function that sends one email per call to a signed-in admin. Under `pnpm dev:admin` the same route is served by a small Vite plugin.
+- The **Email** tab in the admin panel creates a campaign in Firestore (`campaigns/{id}` plus a `recipients` subcollection keyed by email) and sends it from the browser tab, one recipient per second. Progress is stored per recipient, so sending can be paused, resumed or retried.
+- From the terminal: `pnpm --filter @gdgoc/mail cli -- recipients.csv --subject "Hi {{name}}" --body body.txt` validates the list; add `--send` to send. Credentials go in `packages/mail/.env`.
+
+A regular Gmail account can send to about 500 recipients per rolling 24 hours, so a campaign is capped at 450.
 
 ## Firebase setup
 

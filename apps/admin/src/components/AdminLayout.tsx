@@ -49,6 +49,7 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({
     { id: "gallery", label: "Gallery", icon: Image },
     { id: "resources", label: "Resources", icon: BookOpen },
     { id: "certifications", label: "Certifications", icon: Award },
+    { id: "email", label: "Email", icon: Mail },
     // { id: 'contact', label: 'Contact & Subscribers', icon: Mail },
     // { id: 'settings', label: 'Settings', icon: Settings },
   ];
