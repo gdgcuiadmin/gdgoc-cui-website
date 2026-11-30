@@ -1,6 +1,7 @@
 import "server-only";
 import { collection, getDocs } from "firebase/firestore/lite";
 import { z } from "zod";
+import type { GoogleColor } from "@/components/gate/gate-shape";
 import { getDb } from "./firebase";
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -15,6 +16,7 @@ const eventSchema = z.object({
   time: z.string().trim().catch(""),
   location: z.string().trim().catch(""),
   status: z.enum(["upcoming", "completed", "cancelled"]).catch("completed"),
+  color: z.string().catch("google-blue"),
   tags: z.array(z.string().trim().min(1)).catch([]),
   image_url: optionalUrl,
   registration_url: optionalUrl,
@@ -58,6 +60,7 @@ export interface SiteEvent {
   date: string;
   time: string;
   location: string;
+  color: GoogleColor;
   tags: string[];
   imageUrl?: string;
   registrationUrl?: string;
@@ -100,6 +103,11 @@ async function readCollection<T>(name: string, schema: z.ZodType<T>): Promise<{ 
   });
 }
 
+const toGoogleColor = (value: string): GoogleColor => {
+  const name = value.replace("google-", "");
+  return name === "red" || name === "yellow" || name === "green" ? name : "blue";
+};
+
 const campusToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: CAMPUS_TIME_ZONE }).format(new Date());
 
 export async function getEvents(): Promise<{ upcoming: SiteEvent[]; past: SiteEvent[] }> {
@@ -116,6 +124,7 @@ export async function getEvents(): Promise<{ upcoming: SiteEvent[]; past: SiteEv
         date: data.date,
         time: data.time,
         location: data.location,
+        color: toGoogleColor(data.color),
         tags: data.tags,
         imageUrl: data.image_url,
         registrationUrl: data.registration_url,

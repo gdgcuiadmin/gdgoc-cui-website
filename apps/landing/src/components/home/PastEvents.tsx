@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import gsap from "gsap";
+import { GOOGLE_HEX } from "@/components/gate/gate-shape";
 import { ArrowOutIcon, CloseIcon } from "@/components/ui/Icons";
 import { sizedImage } from "@/lib/cloudinary";
 import type { SiteEvent } from "@/lib/content";
@@ -47,6 +48,7 @@ export default function PastEvents({ events, heading }: { events: SiteEvent[]; h
               <button
                 type="button"
                 className="past-event"
+                style={{ "--event-color": GOOGLE_HEX[event.color] } as CSSProperties}
                 onClick={() => show(event.id)}
                 onPointerEnter={() => setPreviewId(event.imageUrl ? event.id : null)}
                 aria-haspopup="dialog"

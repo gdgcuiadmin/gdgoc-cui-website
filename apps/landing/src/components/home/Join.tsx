@@ -3,7 +3,7 @@ import { LINKS } from "@/lib/links";
 
 export default function Join() {
   return (
-    <section id="join" className="join tone-stone" aria-labelledby="join-title">
+    <section id="join" className="join tone-red" aria-labelledby="join-title">
       <div className="wrap">
         <h2 id="join-title" className="join-title stretch-text" data-stretch>
           Walk in any time.

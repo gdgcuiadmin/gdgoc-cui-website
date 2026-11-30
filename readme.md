@@ -47,7 +47,7 @@ Events, gallery images, resources and team members are read from Firestore on th
 
 - **The gate.** The homepage opens on the campus-gate logo, traced into exact shapes in `apps/landing/src/components/gate/gate-shape.ts`. It builds itself with CSS on first load, then a small WebGL scene (`gate-renderer.ts`, no 3D library) takes over and lets you walk through it as you scroll. The footer shows the same gate from behind.
 - **Fallbacks.** Visitors with "reduce motion" turned on get a still page. Low-memory phones, data-saver mode and browsers without WebGL 2 get a lighter vector version of the walk-through.
-- **Design tokens.** Colours, the type scale and motion curves live at the top of `apps/landing/src/app/globals.css`. Sections are paper, stone or ink (`tone-paper`, `tone-stone`, `tone-ink`). The four Google colours appear only in the GDG brackets, the 3D burst, and as signals: blue for actions, green for "open / coming up", yellow for highlights and focus, red for errors.
+- **Design tokens.** Colours, the type scale and motion curves live at the top of `apps/landing/src/app/globals.css`. Each section uses one Google colour (`tone-blue`, `tone-yellow`, and so on).
 - **Fonts.** Google Sans Flex and Google Sans Code are self-hosted from `apps/landing/src/app/fonts`.
 
 ### Admin panel (`apps/admin`)

@@ -16,8 +16,7 @@ const INTERACTIVE = "a[href], button:not(:disabled), summary, label[for], [data-
 const BRACKET_GAP_PX = 12;
 const HEADER_OFFSET_PX = -72;
 const REVEAL_START = "top 88%";
-// Ink and the gate's charcoal, alternating like its slabs closing in.
-const WIPE_SLABS = ["#151412", "#303030", "#151412", "#303030"].map((color, index) => ({ id: `wipe-${index}`, color }));
+const WIPE_COLORS = [GOOGLE_HEX.blue, GOOGLE_HEX.red, GOOGLE_HEX.yellow, GOOGLE_HEX.green];
 
 const motionOn = () => document.documentElement.classList.contains("motion");
 
@@ -211,8 +210,8 @@ export default function SiteMotion() {
   return (
     <>
       <div ref={wipeRef} className="page-wipe" aria-hidden="true">
-        {WIPE_SLABS.map((slab) => (
-          <span key={slab.id} style={{ background: slab.color }} />
+        {WIPE_COLORS.map((color) => (
+          <span key={color} style={{ background: color }} />
         ))}
       </div>
       <div ref={bracketsRef} className="cursor-brackets" aria-hidden="true">

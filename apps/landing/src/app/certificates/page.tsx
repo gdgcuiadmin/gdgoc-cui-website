@@ -14,7 +14,7 @@ export default async function CertificatesPage() {
   const events = await listCertificateEvents();
   return (
     <>
-      <PageHero tone="stone" label="Certificates" title="Get your certificate.">
+      <PageHero tone="yellow" label="Certificates" title="Get your certificate.">
         <p className="text-lead max-w-[40ch]">Pick the event, enter the email you registered with, and download a PDF with your name on it.</p>
       </PageHero>
       <section className="certificates tone-paper">

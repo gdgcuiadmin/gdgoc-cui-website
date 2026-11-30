@@ -4,8 +4,7 @@
 @theme {
   --color-*: initial;
   --color-paper: #f3efe6;
-  --color-stone: #e7e1d4;
-  --color-action: #1967d2;
+  --color-paper-deep: #e7e1d4;
   --color-ink: #151412;
   --color-ink-soft: #46433d;
   --color-slab: #303030;
@@ -108,24 +107,44 @@
   .tone-paper {
     --tone-bg: var(--color-paper);
     --tone-fg: var(--color-ink);
+    --tone-accent: var(--color-blue);
     background: var(--tone-bg);
     color: var(--tone-fg);
   }
-  .tone-stone {
-    --tone-bg: var(--color-stone);
+  .tone-blue {
+    --tone-bg: var(--color-blue);
     --tone-fg: var(--color-ink);
+    --tone-accent: var(--color-ink);
+    background: var(--tone-bg);
+    color: var(--tone-fg);
+  }
+  .tone-yellow {
+    --tone-bg: var(--color-yellow);
+    --tone-fg: var(--color-ink);
+    --tone-accent: var(--color-ink);
+    background: var(--tone-bg);
+    color: var(--tone-fg);
+  }
+  .tone-green {
+    --tone-bg: var(--color-green);
+    --tone-fg: var(--color-ink);
+    --tone-accent: var(--color-ink);
+    background: var(--tone-bg);
+    color: var(--tone-fg);
+  }
+  .tone-red {
+    --tone-bg: var(--color-red);
+    --tone-fg: var(--color-ink);
+    --tone-accent: var(--color-ink);
     background: var(--tone-bg);
     color: var(--tone-fg);
   }
   .tone-ink {
     --tone-bg: var(--color-ink);
     --tone-fg: var(--color-paper);
+    --tone-accent: var(--color-yellow);
     background: var(--tone-bg);
     color: var(--tone-fg);
-  }
-  /* Two stone sections in a row (resources, then join) get a hairline so they don't merge. */
-  .tone-stone + .tone-stone {
-    box-shadow: inset 0 1px 0 rgb(21 20 18 / 0.12);
   }
 
   .wrap {
@@ -155,7 +174,7 @@
   .btn {
     --btn-bg: var(--color-ink);
     --btn-fg: var(--color-paper);
-    --btn-fill: var(--color-action);
+    --btn-fill: var(--color-yellow);
     position: relative;
     isolation: isolate;
     display: inline-flex;
@@ -182,11 +201,6 @@
     transform-origin: left;
     transition: transform 450ms var(--ease-out);
   }
-  .tone-ink .btn:not(.btn-ghost),
-  .site-menu .btn {
-    --btn-bg: var(--color-paper);
-    --btn-fg: var(--color-ink);
-  }
   .btn-ghost {
     --btn-bg: transparent;
     --btn-fg: currentColor;
@@ -204,7 +218,7 @@
   /* Slanted shapes clip outlines, so focus is drawn inside them instead. */
   .btn:not(.btn-ghost):focus-visible {
     outline: none;
-    box-shadow: inset 0 0 0 3px var(--color-yellow);
+    box-shadow: inset 0 0 0 3px var(--btn-fill);
   }
   .slab:focus-visible {
     outline: none;
@@ -219,7 +233,7 @@
       transform: translateX(0) skewX(-12deg) scaleX(1.2);
     }
     .btn:not(.btn-ghost):hover {
-      color: var(--color-paper);
+      color: var(--color-ink);
     }
     .btn-ghost:hover {
       color: var(--tone-bg, var(--color-paper));
@@ -417,6 +431,11 @@ html.menu-open {
   gap: 1.5rem;
   padding-bottom: 2rem;
 }
+.site-menu .btn {
+  --btn-bg: var(--color-yellow);
+  --btn-fg: var(--color-ink);
+  --btn-fill: var(--color-paper);
+}
 
 @keyframes rise-in {
   from {
@@ -574,28 +593,17 @@ html.menu-open {
 .hero-arrived {
   position: absolute;
   inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(0.4rem, 2vw, 2.2rem);
+  display: grid;
+  place-items: center;
   padding-inline: var(--gutter);
-  font-size: clamp(2.6rem, 11vw, 11rem);
+  text-align: center;
+  font-size: var(--text-giant);
   font-weight: 800;
-  line-height: 0.9;
+  line-height: 0.84;
   letter-spacing: -0.06em;
-  white-space: nowrap;
-  color: var(--color-paper);
+  color: var(--color-ink);
   opacity: 0;
   pointer-events: none;
-}
-.hero-arrived-side {
-  display: flex;
-  flex: none;
-}
-.hero-arrived-bracket {
-  height: 0.62em;
-  width: auto;
-  flex: none;
 }
 
 @media (min-width: 56rem) {
@@ -733,7 +741,6 @@ html.intro .hero-hint {
   font-weight: 500;
 }
 .who-numbers strong {
-  color: var(--color-yellow);
   font-weight: 800;
   font-variation-settings: "wdth" 118;
 }
@@ -743,11 +750,18 @@ html.intro .hero-hint {
 }
 .who-format {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  column-gap: 2rem;
+  grid-template-columns: 1.6rem minmax(0, 1fr);
+  column-gap: 1rem;
   row-gap: 0.35rem;
   padding-block: 1.4rem;
   border-bottom: 2px solid currentColor;
+}
+.who-format-marker {
+  --lean: 7px;
+  grid-row: span 2;
+  width: 1.6rem;
+  height: 2.2rem;
+  margin-top: 0.2rem;
 }
 .who-format-name {
   font-size: var(--text-h2);
@@ -767,8 +781,12 @@ html.intro .hero-hint {
 }
 @media (min-width: 56rem) {
   .who-format {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
+    grid-template-columns: 2.2rem minmax(0, 1fr) minmax(0, 0.85fr);
     align-items: center;
+  }
+  .who-format-marker {
+    grid-row: auto;
+    margin: 0;
   }
 }
 .who-team-link {
@@ -796,24 +814,6 @@ html.intro .hero-hint {
 .next-event {
   display: grid;
   gap: 2rem;
-}
-.status-dot {
-  display: inline-block;
-  width: 0.6em;
-  height: 0.6em;
-  margin-right: 0.5em;
-  border-radius: 999px;
-  background: var(--color-green);
-  box-shadow: 0 0 0 0 rgb(52 168 83 / 0.5);
-  animation: status-pulse 2.4s var(--ease-out) infinite;
-}
-@keyframes status-pulse {
-  70% {
-    box-shadow: 0 0 0 0.55em rgb(52 168 83 / 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgb(52 168 83 / 0);
-  }
 }
 .nothing-planned-title {
   max-width: 17ch;
@@ -886,7 +886,7 @@ html.intro .hero-hint {
   top: 1.5rem;
   bottom: 1.5rem;
   width: 0.9rem;
-  background: var(--color-action);
+  background: var(--event-color);
   clip-path: polygon(40% 0, 100% 0, 60% 100%, 0 100%);
   scale: 1 0;
   transition: scale 450ms var(--ease-out);
@@ -1131,6 +1131,9 @@ html.intro .hero-hint {
   flex-direction: column;
   align-items: flex-start;
   gap: 1rem;
+}
+.join .btn:not(.btn-ghost) {
+  --btn-fill: var(--color-paper);
 }
 @media (min-width: 56rem) {
   .join-body {
@@ -1378,7 +1381,7 @@ html.intro .hero-hint {
 .lead-photo {
   aspect-ratio: 4 / 5;
   overflow: hidden;
-  background: var(--color-stone);
+  background: var(--color-green);
 }
 @media (min-width: 56rem) {
   .lead-layout {
@@ -1397,7 +1400,6 @@ html.intro .hero-hint {
   gap: 3rem 1.5rem;
 }
 .member-photo {
-  background: var(--color-ink);
   aspect-ratio: 4 / 5;
   overflow: hidden;
   display: grid;
@@ -1407,7 +1409,7 @@ html.intro .hero-hint {
   font-size: clamp(4rem, 9vw, 7rem);
   font-weight: 800;
   letter-spacing: -0.05em;
-  color: var(--color-paper);
+  color: var(--color-ink);
 }
 .member-name {
   margin-top: 1rem;
@@ -1445,7 +1447,11 @@ html.intro .hero-hint {
 }
 .certificate-card {
   padding: clamp(1.5rem, 4vw, 2.75rem);
+  background: var(--color-yellow);
   animation: card-in 700ms var(--ease-spring) both;
+}
+.certificate-card[data-state="missing"] {
+  background: var(--color-paper-deep);
 }
 @keyframes card-in {
   from {
