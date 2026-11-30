@@ -19,8 +19,6 @@ const LEAD = {
   linkedin: "https://linkedin.com/in/zoha-waheed",
 };
 
-const MEMBER_TONES = ["var(--color-blue)", "var(--color-red)", "var(--color-yellow)", "var(--color-green)"] as const;
-
 const initials = (name: string) =>
   name
     .split(/\s+/)
@@ -29,10 +27,10 @@ const initials = (name: string) =>
     .map((part) => part[0]?.toUpperCase() ?? "")
     .join("");
 
-function MemberCard({ member, index }: { member: Member; index: number }) {
+function MemberCard({ member }: { member: Member }) {
   return (
     <li className="member">
-      <div className="member-photo slab" style={{ background: MEMBER_TONES[index % MEMBER_TONES.length] }}>
+      <div className="member-photo slab">
         {member.imageUrl ? (
           <img src={sizedImage(member.imageUrl, 640)} alt={`Portrait of ${member.name}`} loading="lazy" decoding="async" data-reveal="slab" />
         ) : (
@@ -63,7 +61,7 @@ export default async function TeamPage() {
   const members = await getMembers();
   return (
     <>
-      <PageHero tone="green" label="The team" title="The people who run it.">
+      <PageHero tone="stone" label="The team" title="The people who run it.">
         <p className="text-lead max-w-[42ch]">Every event, every certificate and this website are made by students who give up their evenings to do it.</p>
       </PageHero>
 
@@ -99,8 +97,8 @@ export default async function TeamPage() {
           </h2>
           {members.length > 0 ? (
             <ul className="member-grid" data-reveal="stagger">
-              {members.map((member, index) => (
-                <MemberCard key={member.id} member={member} index={index} />
+              {members.map((member) => (
+                <MemberCard key={member.id} member={member} />
               ))}
             </ul>
           ) : (

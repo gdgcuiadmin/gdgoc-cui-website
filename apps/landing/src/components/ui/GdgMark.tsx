@@ -19,3 +19,31 @@ export default function GdgMark({ className }: { className?: string }) {
     </svg>
   );
 }
+
+const BRACKET_BARS = { left: ["red", "blue"], right: ["yellow", "green"] } as const;
+
+// One half of the GDG mark: "<" (red and blue) or ">" (yellow and green).
+export function GdgBracket({ side, className }: { side: "left" | "right"; className?: string }) {
+  const bars = BARS.filter((bar) => (BRACKET_BARS[side] as readonly string[]).includes(bar.color));
+  const xs = bars.flatMap((bar) => [bar.from[0], bar.to[0]]);
+  const ys = bars.flatMap((bar) => [bar.from[1], bar.to[1]]);
+  const minX = Math.min(...xs) - BAR_RADIUS;
+  const minY = Math.min(...ys) - BAR_RADIUS;
+  const viewBox = `${minX} ${minY} ${Math.max(...xs) + BAR_RADIUS - minX} ${Math.max(...ys) + BAR_RADIUS - minY}`;
+  return (
+    <svg className={className} viewBox={viewBox} aria-hidden="true">
+      {bars.map((bar) => (
+        <line
+          key={bar.color}
+          x1={bar.from[0]}
+          y1={bar.from[1]}
+          x2={bar.to[0]}
+          y2={bar.to[1]}
+          stroke={GOOGLE_HEX[bar.color]}
+          strokeWidth={BAR_RADIUS * 2}
+          strokeLinecap="round"
+        />
+      ))}
+    </svg>
+  );
+}

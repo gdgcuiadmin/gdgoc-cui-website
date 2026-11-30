@@ -74,7 +74,7 @@ const FAQ = [
 export default function HackathonPage() {
   return (
     <>
-      <PageHero tone="blue" label="Hackathon 2026 · held 13 Feb 2026" title="Think. Design. Solve.">
+      <PageHero tone="stone" label="Hackathon 2026 · held 13 Feb 2026" title="Think. Design. Solve.">
         <p className="text-lead max-w-[44ch]">
           Five challenges, no laptops: an open-air, pen-and-paper hackathon at CAFE, COMSATS Lahore. This one&rsquo;s over. Thank you to everyone who came.
         </p>
@@ -128,7 +128,7 @@ export default function HackathonPage() {
         </div>
       </section>
 
-      <section className="hack-rules tone-yellow" aria-labelledby="rules-title">
+      <section className="hack-rules tone-stone" aria-labelledby="rules-title">
         <div className="wrap">
           <h2 id="rules-title" className="text-h1" data-reveal="lines">
             House rules
@@ -160,7 +160,7 @@ export default function HackathonPage() {
         </div>
       </section>
 
-      <section className="hack-next tone-green">
+      <section className="hack-next tone-stone">
         <div className="wrap hack-next-layout">
           <p className="text-h1 max-w-[16ch]" data-reveal="lines">
             The next one is being planned.

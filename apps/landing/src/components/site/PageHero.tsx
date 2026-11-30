@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 interface PageHeroProps {
-  tone: "blue" | "red" | "yellow" | "green" | "ink";
+  tone: "paper" | "stone" | "ink";
   label: string;
   title: string;
   children?: ReactNode;

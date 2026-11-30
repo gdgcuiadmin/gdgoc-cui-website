@@ -17,7 +17,10 @@ function NextEvent({ event }: { event: SiteEvent }) {
         </span>
       </p>
       <div className="next-event-body" data-reveal="up" data-reveal-delay="0.1">
-        <p className="label">Next up</p>
+        <p className="label">
+          <span className="status-dot" aria-hidden="true" />
+          Next up
+        </p>
         <h3 id="next-event-title" className="text-h2 mt-3">
           {event.title}
         </h3>
@@ -58,7 +61,7 @@ function NothingPlanned() {
 export default function Events({ upcoming, past }: { upcoming: SiteEvent[]; past: SiteEvent[] }) {
   const [next, ...later] = upcoming;
   return (
-    <section id="events" className="events tone-yellow" aria-labelledby="events-title">
+    <section id="events" className="events tone-paper" aria-labelledby="events-title">
       <div className="wrap">
         <h2 id="events-title" className="events-title stretch-text" data-stretch>
           Events

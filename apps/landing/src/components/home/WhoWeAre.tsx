@@ -3,15 +3,15 @@ import { ArrowIcon } from "@/components/ui/Icons";
 import { STATS } from "@/lib/links";
 
 const FORMATS = [
-  { name: "Workshops", detail: "Hands-on sessions. Bring a laptop and leave with something that runs.", marker: "var(--color-red)" },
-  { name: "Tech talks", detail: "People from industry, and our own seniors, on the work they actually do.", marker: "var(--color-yellow)" },
-  { name: "Study jams", detail: "Learn one Google technology together over a few weeks.", marker: "var(--color-green)" },
-  { name: "Hackathons", detail: "A day to build something real with a team, judged by people who build for a living.", marker: "var(--color-paper)" },
+  { name: "Workshops", detail: "Hands-on sessions. Bring a laptop and leave with something that runs." },
+  { name: "Tech talks", detail: "People from industry, and our own seniors, on the work they actually do." },
+  { name: "Study jams", detail: "Learn one Google technology together over a few weeks." },
+  { name: "Hackathons", detail: "A day to build something real with a team, judged by people who build for a living." },
 ];
 
 export default function WhoWeAre() {
   return (
-    <section id="about" className="who tone-blue" aria-labelledby="who-title">
+    <section id="about" className="who tone-ink" aria-labelledby="who-title">
       <div className="wrap">
         <p className="label" data-reveal="fade">
           Who we are
@@ -33,7 +33,6 @@ export default function WhoWeAre() {
         <ul className="who-formats" data-reveal="stagger">
           {FORMATS.map((format) => (
             <li key={format.name} className="who-format">
-              <span className="who-format-marker slab" style={{ background: format.marker }} aria-hidden="true" />
               <span className="who-format-name">{format.name}</span>
               <span className="who-format-detail">{format.detail}</span>
             </li>

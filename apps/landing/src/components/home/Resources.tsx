@@ -4,7 +4,7 @@ import type { Resource } from "@/lib/content";
 export default function Resources({ resources }: { resources: Resource[] }) {
   const groups = resources.reduce((map, resource) => map.set(resource.category, [...(map.get(resource.category) ?? []), resource]), new Map<string, Resource[]>());
   return (
-    <section id="resources" className="resources tone-green" aria-labelledby="resources-title">
+    <section id="resources" className="resources tone-stone" aria-labelledby="resources-title">
       <div className="wrap resources-layout">
         <div className="resources-intro">
           <h2 id="resources-title" className="text-h1" data-reveal="lines">

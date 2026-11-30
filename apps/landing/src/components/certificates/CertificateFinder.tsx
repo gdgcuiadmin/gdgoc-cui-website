@@ -124,8 +124,11 @@ export default function CertificateFinder({ events }: { events: CertificateEvent
 
       <div className="certificate-result" role="status">
         {result.kind === "found" && (
-          <div className="certificate-card" data-state="found">
-            <p className="label">{result.match.eventTitle}</p>
+          <div className="certificate-card tone-ink" data-state="found">
+            <p className="label">
+              <span className="status-dot" aria-hidden="true" />
+              Ready · {result.match.eventTitle}
+            </p>
             <p className="certificate-name">{result.match.name}</p>
             <p className="mt-2">Your certificate is ready.</p>
             <button className="btn mt-6" type="button" onClick={() => void download()} disabled={building}>
@@ -139,7 +142,7 @@ export default function CertificateFinder({ events }: { events: CertificateEvent
           </div>
         )}
         {result.kind === "missing" && (
-          <div className="certificate-card" data-state="missing">
+          <div className="certificate-card tone-stone" data-state="missing">
             <p className="text-h3">We couldn&rsquo;t find that email for this event.</p>
             <p className="mt-3">
               Check for typos and use the email you registered with. Still stuck? Email <EmailUs /> with the event name.
@@ -147,7 +150,7 @@ export default function CertificateFinder({ events }: { events: CertificateEvent
           </div>
         )}
         {result.kind === "error" && (
-          <div className="certificate-card" data-state="missing">
+          <div className="certificate-card tone-stone" data-state="missing">
             <p className="text-h3">Something went wrong on our side.</p>
             <p className="mt-3">
               Try again in a minute. If it keeps happening, email <EmailUs />.
