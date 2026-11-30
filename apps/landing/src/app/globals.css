@@ -12,6 +12,10 @@
   --color-red: #ea4335;
   --color-yellow: #fbbc04;
   --color-green: #34a853;
+  /* Google's deeper blue and red, so off-white text on them stays readable (AA). */
+  --color-blue-deep: #1967d2;
+  --color-red-deep: #d93025;
+  --color-chalk: #fbfaf7;
   --color-transparent: transparent;
   --color-current: currentColor;
 
@@ -112,8 +116,8 @@
     color: var(--tone-fg);
   }
   .tone-blue {
-    --tone-bg: var(--color-blue);
-    --tone-fg: var(--color-ink);
+    --tone-bg: var(--color-blue-deep);
+    --tone-fg: var(--color-chalk);
     --tone-accent: var(--color-ink);
     background: var(--tone-bg);
     color: var(--tone-fg);
@@ -133,8 +137,8 @@
     color: var(--tone-fg);
   }
   .tone-red {
-    --tone-bg: var(--color-red);
-    --tone-fg: var(--color-ink);
+    --tone-bg: var(--color-red-deep);
+    --tone-fg: var(--color-chalk);
     --tone-accent: var(--color-ink);
     background: var(--tone-bg);
     color: var(--tone-fg);
@@ -311,6 +315,10 @@ html.menu-open {
 }
 .site-header[data-hidden] {
   transform: translateY(-100%);
+}
+/* Over a blue or red page header, the menu switches to off-white like the header text. */
+body:has(.page-hero.tone-blue, .page-hero.tone-red) .site-header:not([data-scrolled]) {
+  color: var(--color-chalk);
 }
 .site-header[data-scrolled] {
   background: var(--color-paper);
@@ -601,7 +609,7 @@ html.menu-open {
   font-weight: 800;
   line-height: 0.84;
   letter-spacing: -0.06em;
-  color: var(--color-ink);
+  color: var(--color-chalk);
   opacity: 0;
   pointer-events: none;
 }

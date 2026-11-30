@@ -21,8 +21,10 @@ export interface HeroEvent {
 
 const PAPER = "#f3efe6";
 const SLAB = "#303030";
+// Matches --color-blue-deep, so the walk lands seamlessly on the blue section that follows.
+const SECTION_BLUE = "#1967d2";
 const INTRO_MS = 1900;
-const COLORS: GateColors = { background: hexToRgb(PAPER), slab: hexToRgb(SLAB), portal: hexToRgb(GOOGLE_HEX.blue) };
+const COLORS: GateColors = { background: hexToRgb(PAPER), slab: hexToRgb(SLAB), portal: hexToRgb(SECTION_BLUE) };
 const SVG_ZOOM = 14;
 const ZOOMED_VIEWBOX = [
   FOCUS[0] - (FOCUS[0] - VIEWBOX.x) / SVG_ZOOM,
@@ -84,7 +86,7 @@ export default function Hero({ nextEvent }: { nextEvent?: HeroEvent }) {
       if (!renderer) {
         // Zooming the viewBox keeps the vector sharp and cheap on the low-power devices that get this path.
         if (svg) tl.to(svg, { attr: { viewBox: ZOOMED_VIEWBOX }, ease: "power3.in", duration: length(WALK.camera) }, WALK.camera[0]);
-        tl.to("[data-gate-portal]", { fill: GOOGLE_HEX.blue, duration: length(WALK.portalTint) }, WALK.portalTint[0]);
+        tl.to("[data-gate-portal]", { fill: SECTION_BLUE, duration: length(WALK.portalTint) }, WALK.portalTint[0]);
         SLABS.forEach((slab) => {
           const [x, y] = centroid(slab.points);
           const isBeam = slab.id === BEAM_TOP_ID;
@@ -93,7 +95,7 @@ export default function Hero({ nextEvent }: { nextEvent?: HeroEvent }) {
           const targets = isBeam ? [`[data-gate-slab='${slab.id}']`, "[data-gate-brackets]"] : `[data-gate-slab='${slab.id}']`;
           tl.to(targets, isBeam ? offset : { ...offset, fill: GOOGLE_HEX[slab.scatterColor] }, WALK.scatter[0]);
         });
-        tl.to(stage, { backgroundColor: GOOGLE_HEX.blue, duration: length(WALK.flood) }, WALK.flood[0]);
+        tl.to(stage, { backgroundColor: SECTION_BLUE, duration: length(WALK.flood) }, WALK.flood[0]);
       }
 
       ScrollTrigger.create({
