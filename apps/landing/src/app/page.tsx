@@ -1,60 +1,27 @@
-"use client";
+import Events from "@/components/home/Events";
+import Gallery from "@/components/home/Gallery";
+import Hero from "@/components/home/Hero";
+import Join from "@/components/home/Join";
+import Resources from "@/components/home/Resources";
+import WhoWeAre from "@/components/home/WhoWeAre";
+import { getEvents, getPhotos, getResources } from "@/lib/content";
+import { formatEventDate } from "@/lib/dates";
 
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useEffect } from "react";
-import { initEmailJS } from "../lib/emailjs";
-import Hero from "@/components/Hero";
-import Resources from "@/components/Resources";
-import Gallery from "@/components/Gallery";
-import Events from "@/components/Events";
-import Contact from "@/components/Contact";
-import About from "@/components/About";
+export const revalidate = 60;
 
-gsap.registerPlugin(ScrollTrigger);
-
-export default function Home() {
-  useEffect(() => {
-    // Initialize smooth scrolling and animations
-    gsap.config({
-      nullTargetWarn: false,
-    });
-
-    // Set up smooth scroll behavior
-    const smoothScroll = (e: Event) => {
-      const target = e.target as HTMLElement;
-      if (
-        target.tagName === "A" &&
-        target.getAttribute("href")?.startsWith("#")
-      ) {
-        e.preventDefault();
-        const targetId = target.getAttribute("href")?.substring(1);
-        const element = document.getElementById(targetId || "");
-        if (element) {
-          element.scrollIntoView({ behavior: "smooth" });
-        }
-      }
-    };
-
-    document.addEventListener("click", smoothScroll);
-
-    return () => {
-      document.removeEventListener("click", smoothScroll);
-    };
-  }, []);
-
-  useEffect(() => {
-    initEmailJS();
-  }, []);
+export default async function HomePage() {
+  const [events, photos, resources] = await Promise.all([getEvents(), getPhotos(), getResources()]);
+  const next = events.upcoming[0];
+  const nextDate = next ? formatEventDate(next.date) : null;
 
   return (
-    <div className="App font-google-sans">
-      <Hero />
-      <About />
-      <Events />
-      <Gallery />
-      <Resources />
-      <Contact />
-    </div>
+    <>
+      <Hero nextEvent={next && nextDate ? { title: next.title, when: `${nextDate.weekday} ${nextDate.day} ${nextDate.month}` } : undefined} />
+      <WhoWeAre />
+      <Events upcoming={events.upcoming} past={events.past} />
+      {photos.length > 0 && <Gallery photos={photos} />}
+      {resources.length > 0 && <Resources resources={resources} />}
+      <Join />
+    </>
   );
 }
