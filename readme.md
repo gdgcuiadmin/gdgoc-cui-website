@@ -41,7 +41,14 @@ This repository contains the society's web presence:
 | `/certificates` | Attendees find themselves in an event's attendee list by email and download a generated PDF certificate |
 | `/hackathon` | Standalone page for the GDG COMSATS Hackathon 2026 |
 
-Events, gallery images, resources and team members are read from Firestore. The team lead section is still written directly in `apps/landing/src/app/team/page.tsx`.
+Events, gallery images, resources and team members are read from Firestore on the server, so pages arrive already filled in. Each page refreshes its data at most once a minute, so an edit in the admin panel shows up on the site within about a minute. The gallery and resources sections stay hidden until they have content. The team lead section is still written directly in `apps/landing/src/app/team/page.tsx`.
+
+### How the public site is built
+
+- **The gate.** The homepage opens on the campus-gate logo, traced into exact shapes in `apps/landing/src/components/gate/gate-shape.ts`. It builds itself with CSS on first load, then a small WebGL scene (`gate-renderer.ts`, no 3D library) takes over and lets you walk through it as you scroll. The footer shows the same gate from behind.
+- **Fallbacks.** Visitors with "reduce motion" turned on get a still page. Low-memory phones, data-saver mode and browsers without WebGL 2 get a lighter vector version of the walk-through.
+- **Design tokens.** Colours, the type scale and motion curves live at the top of `apps/landing/src/app/globals.css`. Each section uses one Google colour (`tone-blue`, `tone-yellow`, and so on).
+- **Fonts.** Google Sans Flex and Google Sans Code are self-hosted from `apps/landing/src/app/fonts`.
 
 ### Admin panel (`apps/admin`)
 
@@ -59,7 +66,7 @@ Image and file uploads go to Cloudinary.
 | --- | --- | --- |
 | Framework | Next.js 15 (App Router) | Vite 5 |
 | UI | React 19, Tailwind CSS 4 | React 18, Tailwind CSS 3 |
-| Animation | GSAP, Framer Motion | Framer Motion |
+| Animation | GSAP + ScrollTrigger, Lenis, WebGL 2 | Framer Motion |
 | Data | Firebase Firestore | Firebase Firestore |
 | Auth | — | Firebase Authentication (email/password) |
 | Media | Cloudinary | Cloudinary |
@@ -180,13 +187,14 @@ Contributions from society members are welcome — content fixes, UI work and bu
 2. Branch from `main` using the existing conventions: `feature/<name>`, `fix/<name>`.
 3. Make the change, run the relevant build, and keep the existing component/query patterns:
    - TypeScript everywhere; functional React components;
-   - Tailwind classes rather than new CSS files;
-   - Firestore access through the existing helpers in `src/lib/db.ts`, not ad-hoc `getDocs` calls in components.
+   - Tailwind utilities plus the tokens and component styles in `apps/landing/src/app/globals.css`, rather than new CSS files;
+   - Firestore reads through the helpers in `apps/landing/src/lib/content.ts` and `apps/landing/src/lib/certificates.ts` (server-only), not ad-hoc `getDocs` calls in components. Admin-panel access stays in `apps/admin/src/lib/db.ts`.
 4. Open a pull request into `main` with a short description and screenshots for UI changes.
 
 There is currently no automated test suite or CI workflow, so a passing local build is the check to include in the PR description:
 
 ```bash
+pnpm --filter landing exec tsc --noEmit
 pnpm --filter landing build
 pnpm --filter admin build
 pnpm --filter admin lint
