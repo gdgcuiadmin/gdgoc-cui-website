@@ -601,17 +601,28 @@ body:has(.page-hero.tone-blue, .page-hero.tone-red) .site-header:not([data-scrol
 .hero-arrived {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.4rem, 2vw, 2.2rem);
   padding-inline: var(--gutter);
-  text-align: center;
-  font-size: var(--text-giant);
+  font-size: clamp(2.6rem, 13vw, 11rem);
   font-weight: 800;
-  line-height: 0.84;
+  line-height: 0.9;
   letter-spacing: -0.06em;
+  white-space: nowrap;
   color: var(--color-chalk);
   opacity: 0;
   pointer-events: none;
+}
+.hero-arrived-side {
+  display: flex;
+  flex: none;
+}
+.hero-arrived-bracket {
+  height: 0.62em;
+  width: auto;
+  flex: none;
 }
 
 @media (min-width: 56rem) {

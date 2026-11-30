@@ -8,6 +8,7 @@ import { BEAM_TOP_ID, FOCUS, GOOGLE_HEX, SLABS, VIEWBOX, centroid } from "@/comp
 import { GateRenderer, hexToRgb, type GateColors } from "@/components/gate/gate-renderer";
 import { WALK } from "@/components/gate/walk-phases";
 import TransitionLink from "@/components/site/TransitionLink";
+import { GdgBracket } from "@/components/ui/GdgMark";
 import { ArrowIcon } from "@/components/ui/Icons";
 import { LINKS } from "@/lib/links";
 import { canvasPixelRatio, detectMotionTier } from "@/lib/motion-tier";
@@ -80,6 +81,9 @@ export default function Hero({ nextEvent }: { nextEvent?: HeroEvent }) {
       tl.fromTo("[data-hero-word='right']", { xPercent: 0, opacity: 1 }, { xPercent: 60, opacity: 0, duration: length(WALK.copyOut) }, WALK.copyOut[0]);
       tl.fromTo("[data-hero-foot], .hero-hint", { y: 0, opacity: 1 }, { y: 40, opacity: 0, duration: WALK.copyOut[1] * 0.7 }, 0);
       tl.fromTo("[data-hero-arrived]", { opacity: 0, scale: 0.86 }, { opacity: 1, scale: 1, ease: "power2.out", duration: length(WALK.arrived) }, WALK.arrived[0]);
+      // The brackets close in around the words: you're inside the tag.
+      tl.fromTo("[data-arrived-bracket='left']", { xPercent: -140 }, { xPercent: 0, ease: "power3.out", duration: length(WALK.arrived) }, WALK.arrived[0]);
+      tl.fromTo("[data-arrived-bracket='right']", { xPercent: 140 }, { xPercent: 0, ease: "power3.out", duration: length(WALK.arrived) }, WALK.arrived[0]);
       // Pins the timeline to exactly 0..1 so tween positions read as scroll progress.
       tl.set({}, {}, 1);
 
@@ -179,7 +183,13 @@ export default function Hero({ nextEvent }: { nextEvent?: HeroEvent }) {
           </div>
         </div>
         <p className="hero-arrived" data-hero-arrived aria-hidden="true">
-          You&rsquo;re in.
+          <span className="hero-arrived-side" data-arrived-bracket="left">
+            <GdgBracket side="left" className="hero-arrived-bracket" />
+          </span>
+          <span>You&rsquo;re in.</span>
+          <span className="hero-arrived-side" data-arrived-bracket="right">
+            <GdgBracket side="right" className="hero-arrived-bracket" />
+          </span>
         </p>
       </div>
     </section>
