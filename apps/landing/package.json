@@ -10,13 +10,17 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:check": "drizzle-kit check",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "db:seed": "tsx --env-file-if-exists=.env scripts/seed-dev.ts",
+    "allowlist:add": "tsx --env-file-if-exists=.env scripts/allowlist-add.ts"
   },
   "dependencies": {
+    "@better-auth/drizzle-adapter": "1.7.29",
     "@emailjs/browser": "^4.4.1",
     "@hookform/resolvers": "^7.0.10",
     "@pdf-lib/fontkit": "^1.1.1",
     "@vercel/functions": "^3.12.0",
+    "better-auth": "1.7.29",
     "drizzle-orm": "1.0.0-rc.6",
     "firebase-admin": "^14.5.1",
     "gsap": "^3.13.0",

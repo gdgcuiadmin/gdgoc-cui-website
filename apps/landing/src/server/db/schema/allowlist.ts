@@ -1,4 +1,5 @@
-import { pgEnum, pgTable, text } from "drizzle-orm/pg-core";
+import { pgEnum, pgTable, text, uuid } from "drizzle-orm/pg-core";
+import { user } from "./auth";
 import { createdAt } from "./columns";
 
 export const staffRole = pgEnum("staff_role", ["admin", "editor"]);
@@ -7,6 +8,6 @@ export const staffRole = pgEnum("staff_role", ["admin", "editor"]);
 export const allowlist = pgTable("allowlist", {
   email: text("email").primaryKey(),
   role: staffRole("role").notNull().default("editor"),
-  addedBy: text("added_by"),
+  addedBy: uuid("added_by").references(() => user.id, { onDelete: "set null" }),
   createdAt: createdAt(),
 });

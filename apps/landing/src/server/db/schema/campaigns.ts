@@ -1,4 +1,5 @@
 import { index, integer, pgEnum, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { user } from "./auth";
 import { createdAt, id, updatedAt } from "./columns";
 
 export const campaignStatus = pgEnum("campaign_status", ["draft", "sending", "paused", "completed"]);
@@ -16,7 +17,7 @@ export const campaigns = pgTable("campaigns", {
   totalCount: integer("total_count").notNull().default(0),
   sentCount: integer("sent_count").notNull().default(0),
   failedCount: integer("failed_count").notNull().default(0),
-  createdBy: text("created_by"),
+  createdBy: uuid("created_by").references(() => user.id, { onDelete: "set null" }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
