@@ -31,9 +31,10 @@ service cloud.firestore {
       allow write: if isAuthenticated();
     }
 
-    // Event certificates rules
+    // Event certificates hold attendee emails. The public site reads them on the
+    // server with a service account; only the signed-in admin panel reads them here.
     match /event_certificates/{certId} {
-      allow read: if true;
+      allow read: if isAuthenticated();
       allow write: if isAuthenticated();
     }
 
