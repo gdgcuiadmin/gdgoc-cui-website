@@ -11,6 +11,7 @@
   "dependencies": {
     "@emailjs/browser": "^4.4.1",
     "@hookform/resolvers": "^7.0.10",
+    "@pdf-lib/fontkit": "^1.1.1",
     "gsap": "^3.13.0",
     "lenis": "^1.3.29",
     "next": "15.5.29",
