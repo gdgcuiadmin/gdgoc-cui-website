@@ -54,7 +54,7 @@ export default function CertificateFinder({ events }: { events: CertificateEvent
     try {
       // The PDF library is large, so it loads only when someone actually downloads.
       const { buildCertificatePdf } = await import("@/lib/certificate-pdf");
-      const blob = await buildCertificatePdf(result.match.templateBase64, result.match.name);
+      const blob = await buildCertificatePdf(result.match.templateBase64, result.match.name, result.match.eventTitle);
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
