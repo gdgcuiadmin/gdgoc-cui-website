@@ -1,7 +1,6 @@
 import "server-only";
-import { collection, doc, getDoc, getDocs } from "firebase/firestore/lite";
 import { z } from "zod";
-import { getDb } from "./firebase";
+import { getAdminDb } from "./firebase-admin";
 
 const COLLECTION = "event_certificates";
 
@@ -23,7 +22,8 @@ export interface CertificateMatch {
 }
 
 export async function listCertificateEvents(): Promise<CertificateEvent[]> {
-  const snapshot = await getDocs(collection(getDb(), COLLECTION));
+  // Only the title field is fetched, so attendee lists and templates stay in Firestore.
+  const snapshot = await getAdminDb().collection(COLLECTION).select("event_title").get();
   return snapshot.docs
     .flatMap((d) => {
       const title = z.string().trim().min(1).safeParse(d.get("event_title"));
@@ -34,8 +34,8 @@ export async function listCertificateEvents(): Promise<CertificateEvent[]> {
 
 // Only the matching attendee's name leaves the server, never the attendee list.
 export async function findCertificate(certificateId: string, email: string): Promise<CertificateMatch | null> {
-  const snapshot = await getDoc(doc(getDb(), COLLECTION, certificateId));
-  if (!snapshot.exists()) return null;
+  const snapshot = await getAdminDb().collection(COLLECTION).doc(certificateId).get();
+  if (!snapshot.exists) return null;
   const parsed = certificateSchema.safeParse(snapshot.data());
   if (!parsed.success) return null;
   const wanted = email.trim().toLowerCase();
