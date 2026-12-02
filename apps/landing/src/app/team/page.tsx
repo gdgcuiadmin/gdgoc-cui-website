@@ -14,9 +14,9 @@ export const metadata: Metadata = {
 };
 
 const LEAD = {
-  name: "Zoha Waheed",
+  name: "Waqar Ahmad",
   role: "Organizer (Lead)",
-  linkedin: "https://linkedin.com/in/zoha-waheed",
+  linkedin: "https://www.linkedin.com/in/waqar-ahmad321/",
 };
 
 const MEMBER_TONES = ["var(--color-blue)", "var(--color-red)", "var(--color-yellow)", "var(--color-green)"] as const;
@@ -79,14 +79,14 @@ export default async function TeamPage() {
             </h2>
             <div className="mt-8 space-y-5" data-reveal="up">
               <p className="text-lead">
-                Zoha leads GDG on Campus at COMSATS Lahore. She cares about technology that works for everyone, and about a community where students learn, build and step up to lead.
+                Waqar leads GDG on Campus at COMSATS Lahore. He&rsquo;s a software engineer, hackathon enthusiast and someone who loves turning crazy ideas into things people can actually use. He&rsquo;s passionate about technology, building products and creating opportunities for students to explore what they can do beyond the classroom.
               </p>
               <p>
-                With her as lead, the chapter has grown past 3,000 members. The team started Skill Up Sessions, ran COMSATS&rsquo; first student startup panel, took on women-in-tech work, and helped student founders find incubation support. Alongside that came tech sessions, study jams and workshops on Google technologies, right here on campus.
+                With a community of 3,500+ members, the chapter is all about learning, building and making things happen. From hands-on tech sessions and Google-powered learning experiences to hackathons, startup events, company visits and industry collaborations, there&rsquo;s always something happening. Waqar wants to make sure students don&rsquo;t just attend events, but leave with new skills, connections, ideas and things they&rsquo;ve actually built.
               </p>
             </div>
             <a className="btn mt-10" href={LEAD.linkedin} target="_blank" rel="noreferrer">
-              Zoha on LinkedIn <ArrowOutIcon className="btn-arrow" />
+              Waqar on LinkedIn <ArrowOutIcon className="btn-arrow" />
             </a>
           </div>
         </div>
