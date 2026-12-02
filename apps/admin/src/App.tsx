@@ -7,6 +7,7 @@ import TeamManager from "./components/TeamManager";
 import GalleryManager from "./components/GalleryManager";
 import ResourcesManager from "./components/ResourcesManager";
 import CertificationsManager from "./components/CertificationsManager";
+import EmailManager from "./components/EmailManager";
 import AdminLayout from "./components/AdminLayout";
 import { getCurrentUser } from "./lib/db";
 import { User } from "firebase/auth";
@@ -47,6 +48,8 @@ function App() {
         return <ResourcesManager />;
       case "certifications":
         return <CertificationsManager />;
+      case "email":
+        return <EmailManager />;
       default:
         return <AdminDashboard />;
     }

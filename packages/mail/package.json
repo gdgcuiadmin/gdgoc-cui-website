@@ -1,0 +1,34 @@
+{
+  "name": "@gdgoc/mail",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared email core: validation schemas, recipient parsing, templating and the Gmail SMTP sender.",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "default": "./dist/server.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "prepare": "tsc -p tsconfig.json",
+    "cli": "node --env-file-if-exists=.env dist/cli.js"
+  },
+  "dependencies": {
+    "nodemailer": "^10.6.1",
+    "valibot": "^1.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/nodemailer": "^8.0.2",
+    "typescript": "^5.5.3"
+  }
+}
