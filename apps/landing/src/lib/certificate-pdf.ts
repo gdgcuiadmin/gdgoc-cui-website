@@ -4,11 +4,13 @@ const NAME_START_SIZE_PT = 120;
 const NAME_MIN_SIZE_PT = 72;
 const NAME_MAX_WIDTH_RATIO = 0.75;
 const NAME_GREY = 0.12;
+const NAME_BUILD_CITY_BLUE = rgb(26 / 255, 115 / 255, 232 / 255);
+const isBuildCityHackathon = (eventTitle?: string) => /build\s*city/i.test(eventTitle ?? "");
 
 const isPng = (bytes: Uint8Array) => bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
 
 // Puts the attendee's name across the middle of the event's certificate image.
-export async function buildCertificatePdf(templateBase64: string, name: string): Promise<Blob> {
+export async function buildCertificatePdf(templateBase64: string, name: string, eventTitle?: string): Promise<Blob> {
   const base64 = templateBase64.includes(",") ? (templateBase64.split(",")[1] ?? "") : templateBase64;
   const templateBytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
 
@@ -28,7 +30,7 @@ export async function buildCertificatePdf(templateBase64: string, name: string):
     y: height / 2 - font.heightAtSize(fontSize) / 2,
     size: fontSize,
     font,
-    color: rgb(NAME_GREY, NAME_GREY, NAME_GREY),
+    color: isBuildCityHackathon(eventTitle) ? NAME_BUILD_CITY_BLUE : rgb(NAME_GREY, NAME_GREY, NAME_GREY),
   });
 
   const bytes = await pdf.save();
