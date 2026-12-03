@@ -54,16 +54,32 @@ export const CampaignInputSchema = v.object({
   ),
 });
 
+// Vercel rejects request bodies over 4.5 MB; base64 adds a third on top of the file.
+export const MAX_ATTACHMENT_BASE64_LENGTH = 4_000_000;
+
+export const AttachmentSchema = v.object({
+  filename: requiredText("Attachment filename", 200),
+  contentType: requiredText("Attachment type", 100),
+  contentBase64: v.pipe(
+    v.string(),
+    v.nonEmpty("Attachment is empty"),
+    v.maxLength(MAX_ATTACHMENT_BASE64_LENGTH, "Attachment is too large to send"),
+    v.base64("Attachment must be base64"),
+  ),
+});
+
 // Body of a single send: one recipient per request.
 export const SendRequestSchema = v.object({
   sender: SenderSchema,
   content: ContentSchema,
   recipient: RecipientSchema,
+  attachment: v.optional(AttachmentSchema),
 });
 
 export type Sender = v.InferOutput<typeof SenderSchema>;
 export type Recipient = v.InferOutput<typeof RecipientSchema>;
 export type Content = v.InferOutput<typeof ContentSchema>;
+export type Attachment = v.InferOutput<typeof AttachmentSchema>;
 export type CampaignInput = v.InferOutput<typeof CampaignInputSchema>;
 export type SendRequest = v.InferOutput<typeof SendRequestSchema>;
 

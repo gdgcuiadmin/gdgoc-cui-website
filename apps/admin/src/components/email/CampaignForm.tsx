@@ -17,7 +17,8 @@ import {
   type ParsedRecipients,
 } from "@gdgoc/mail";
 import { auth } from "../../lib/firebase";
-import { createCampaign, sendOne } from "../../lib/campaigns";
+import { certificateAttachment, createCampaign, sendOne } from "../../lib/campaigns";
+import { useCertificates } from "../../hooks/CertificationsManagerHooks";
 
 interface Props {
   onCancel: () => void;
@@ -27,6 +28,12 @@ interface Props {
 const inputClass =
   "w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-google-blue focus:border-transparent";
 const EMPTY: ParsedRecipients = { recipients: [], rejected: [] };
+const SOURCES = {
+  file: "Upload file",
+  paste: "Paste list",
+  certificate: "Certificate attendees",
+} as const;
+type Source = keyof typeof SOURCES;
 
 const Field: React.FC<{ label: string; hint?: string; children: React.ReactNode }> = ({
   label,
@@ -45,7 +52,8 @@ const CampaignForm: React.FC<Props> = ({ onCancel, onCreated }) => {
   const [senderName, setSenderName] = useState<string>(DEFAULT_SENDER.name);
   const [senderEmail, setSenderEmail] = useState<string>(DEFAULT_SENDER.email);
   const [replyTo, setReplyTo] = useState("");
-  const [source, setSource] = useState<"file" | "paste">("file");
+  const [source, setSource] = useState<Source>("file");
+  const [certificateId, setCertificateId] = useState("");
   const [fileName, setFileName] = useState("");
   const [pasted, setPasted] = useState("");
   const [fromFile, setFromFile] = useState<ParsedRecipients>(EMPTY);
@@ -55,10 +63,17 @@ const CampaignForm: React.FC<Props> = ({ onCancel, onCreated }) => {
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
 
-  const parsed = useMemo(
-    () => (source === "file" ? fromFile : parseRecipientText(pasted)),
-    [source, fromFile, pasted],
-  );
+  const { data: certificates } = useCertificates();
+  const certificate =
+    source === "certificate" ? certificates?.find((c) => c.id === certificateId) : undefined;
+
+  const parsed = useMemo(() => {
+    if (source === "file") return fromFile;
+    if (source === "paste") return parseRecipientText(pasted);
+    return certificate
+      ? parseRecipientRows(certificate.attendees.map(({ name, email }) => ({ name, email })))
+      : EMPTY;
+  }, [source, fromFile, pasted, certificate]);
   const first = parsed.recipients[0];
 
   const input = {
@@ -98,11 +113,25 @@ const CampaignForm: React.FC<Props> = ({ onCancel, onCreated }) => {
 
     setErrors([]);
     setTesting(true);
-    const res = await sendOne(
-      sender.output,
-      { ...content.output, subject: `[Test] ${content.output.subject}` },
-      { name: first?.name ?? "Test Recipient", email: me },
-    );
+    const name = first?.name ?? "Test Recipient";
+    let res: Awaited<ReturnType<typeof sendOne>>;
+    try {
+      // The test carries the first recipient's certificate, so the real attachment can be checked.
+      const attachment = certificate
+        ? await certificateAttachment(
+            { eventTitle: certificate.event_title, templateBase64: certificate.template_base64 },
+            name,
+          )
+        : undefined;
+      res = await sendOne(
+        sender.output,
+        { ...content.output, subject: `[Test] ${content.output.subject}` },
+        { name, email: me },
+        attachment,
+      );
+    } catch (err) {
+      res = { error: `Could not build certificate: ${(err as Error).message}` };
+    }
     setTesting(false);
     if ("error" in res) toast.error(`Test failed: ${res.error}`);
     else toast.success(`Test sent to ${me}`);
@@ -115,7 +144,12 @@ const CampaignForm: React.FC<Props> = ({ onCancel, onCreated }) => {
     setErrors([]);
     setSaving(true);
     try {
-      onCreated(await createCampaign(result.output));
+      onCreated(
+        await createCampaign(
+          result.output,
+          certificate && { id: certificate.id, event_title: certificate.event_title },
+        ),
+      );
       toast.success("Campaign saved");
     } catch (err) {
       console.error(err);
@@ -160,20 +194,39 @@ const CampaignForm: React.FC<Props> = ({ onCancel, onCreated }) => {
         <div className="flex items-center justify-between">
           <h3 className="font-semibold text-gray-900">Recipients</h3>
           <div className="flex rounded-lg border border-gray-200 text-sm overflow-hidden">
-            {(["file", "paste"] as const).map((s) => (
+            {(Object.keys(SOURCES) as Source[]).map((s) => (
               <button
                 key={s}
                 type="button"
                 onClick={() => setSource(s)}
                 className={`px-3 py-1.5 ${source === s ? "bg-google-blue text-white" : "text-gray-600"}`}
               >
-                {s === "file" ? "Upload file" : "Paste list"}
+                {SOURCES[s]}
               </button>
             ))}
           </div>
         </div>
 
-        {source === "file" ? (
+        {source === "certificate" ? (
+          <div className="space-y-2">
+            <select
+              className={inputClass}
+              value={certificateId}
+              onChange={(e) => setCertificateId(e.target.value)}
+            >
+              <option value="">{certificates ? "Pick an event" : "Loading certificates..."}</option>
+              {certificates?.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.event_title} ({c.attendees.length} attendees)
+                </option>
+              ))}
+            </select>
+            <p className="text-xs text-gray-400">
+              Every attendee gets their certificate as a PDF attachment, with their name on it. It is the
+              same file the public certificates page downloads.
+            </p>
+          </div>
+        ) : source === "file" ? (
           <label className="flex items-center justify-center w-full h-24 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-google-blue transition-colors bg-gray-50">
             <div className="text-center">
               <Upload className="mx-auto text-gray-400 mb-1" size={20} />
@@ -231,6 +284,11 @@ const CampaignForm: React.FC<Props> = ({ onCancel, onCreated }) => {
             <p className="text-xs text-gray-400 mb-2">Preview for {first.email}</p>
             <p className="font-medium text-gray-900 mb-2">{preview.subject || "(no subject)"}</p>
             <pre className="whitespace-pre-wrap font-sans text-gray-700">{preview.text}</pre>
+            {certificate && (
+              <p className="text-xs text-gray-500 mt-3 pt-3 border-t border-gray-200">
+                Attached: {certificate.event_title} certificate for {first.name} (PDF)
+              </p>
+            )}
           </div>
         )}
       </section>

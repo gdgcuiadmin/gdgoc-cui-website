@@ -1,6 +1,7 @@
 import {
   collection,
   doc,
+  getDoc,
   increment,
   onSnapshot,
   orderBy,
@@ -11,11 +12,17 @@ import {
   getDocs,
   writeBatch,
 } from "firebase/firestore";
-import type { CampaignInput, Content, Recipient, Sender } from "@gdgoc/mail";
+import type { Attachment, CampaignInput, Content, Recipient, Sender } from "@gdgoc/mail";
 import { auth, db } from "./firebase";
 
 export type CampaignStatus = "draft" | "sending" | "paused" | "completed";
 export type RecipientStatus = "pending" | "sending" | "sent" | "failed";
+
+/** The event certificate attached to every email, built for each recipient's name. */
+export interface CampaignCertificate {
+  id: string;
+  event_title: string;
+}
 
 export interface Campaign {
   id: string;
@@ -23,6 +30,7 @@ export interface Campaign {
   status: CampaignStatus;
   sender: Sender;
   content: Content;
+  certificate?: CampaignCertificate;
   counts: { total: number; sent: number; failed: number };
   created_by: string;
   created_at: string;
@@ -48,7 +56,10 @@ const cleanSender = (sender: Sender): Sender =>
   sender.replyTo ? sender : { name: sender.name, email: sender.email };
 
 /** Creates the campaign and its recipients (keyed by email) in one batch. */
-export async function createCampaign(input: CampaignInput): Promise<string> {
+export async function createCampaign(
+  input: CampaignInput,
+  certificate?: CampaignCertificate,
+): Promise<string> {
   const ref = doc(campaignsCol);
   const batch = writeBatch(db);
   const timestamp = now();
@@ -57,6 +68,7 @@ export async function createCampaign(input: CampaignInput): Promise<string> {
     status: "draft",
     sender: cleanSender(input.sender),
     content: input.content,
+    ...(certificate && { certificate }),
     counts: { total: input.recipients.length, sent: 0, failed: 0 },
     created_by: auth.currentUser?.email ?? "",
     created_at: timestamp,
@@ -167,11 +179,47 @@ export async function resetForRetry(campaignId: string): Promise<number> {
   return snap.size;
 }
 
+export interface CertificateTemplate {
+  eventTitle: string;
+  templateBase64: string;
+}
+
+export async function loadCertificateTemplate(id: string): Promise<CertificateTemplate> {
+  const snap = await getDoc(doc(db, "event_certificates", id));
+  const data = snap.data();
+  if (!data?.template_base64) throw new Error("The certificate for this campaign no longer exists");
+  return { eventTitle: data.event_title, templateBase64: data.template_base64 };
+}
+
+function toBase64(bytes: Uint8Array): string {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(binary);
+}
+
+/** Builds the same PDF the public certificates page downloads, ready to attach. */
+export async function certificateAttachment(
+  template: CertificateTemplate,
+  name: string,
+): Promise<Attachment> {
+  // pdf-lib is large, so it loads only when a certificate is actually built.
+  const { buildCertificatePdf, certificateFileName } = await import("@gdgoc/certificates");
+  const pdf = await buildCertificatePdf(template.templateBase64, name, template.eventTitle);
+  return {
+    filename: certificateFileName(name),
+    contentType: "application/pdf",
+    contentBase64: toBase64(pdf),
+  };
+}
+
 /** Calls the send API for one recipient. */
 export async function sendOne(
   sender: Sender,
   content: Content,
   recipient: Recipient,
+  attachment?: Attachment,
 ): Promise<{ messageId: string } | { error: string }> {
   const token = await auth.currentUser?.getIdToken();
   if (!token) return { error: "Not signed in" };
@@ -179,7 +227,7 @@ export async function sendOne(
     const res = await fetch("/api/send", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ sender: cleanSender(sender), content, recipient }),
+      body: JSON.stringify({ sender: cleanSender(sender), content, recipient, attachment }),
     });
     const body = await res.json().catch(() => ({}));
     if (!res.ok) return { error: body.error ?? `HTTP ${res.status}` };
