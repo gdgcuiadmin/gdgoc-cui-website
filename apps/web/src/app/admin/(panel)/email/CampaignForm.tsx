@@ -37,6 +37,7 @@ export default function CampaignForm({ certificates }: { certificates: Certifica
   const { errors } = formState;
   const [testing, setTesting] = useState(false);
   const [source, setSource] = useState<Source>("list");
+  const [previewEmail, setPreviewEmail] = useState("");
   const certificate = certificates.find((c) => c.id === watch("certificateId"));
 
   const changeSource = (next: Source) => {
@@ -57,8 +58,10 @@ export default function CampaignForm({ certificates }: { certificates: Certifica
   });
 
   const content = watch("content");
-  const first = watch("recipients")[0];
-  const preview = first && (content.subject || content.text) ? renderContent(content, first) : null;
+  const recipients = watch("recipients");
+  // The previewed recipient; falls back to the first when the pick is no longer in the list.
+  const sample = recipients.find((r) => r.email === previewEmail) ?? recipients[0];
+  const preview = sample && (content.subject || content.text) ? renderContent(content, sample) : null;
 
   const sendTest = async () => {
     if (!(await trigger(["sender", "content"]))) return;
@@ -68,10 +71,10 @@ export default function CampaignForm({ certificates }: { certificates: Certifica
       sender: values.sender,
       content: values.content,
       certificateId: values.certificateId,
-      sampleName: values.recipients[0]?.name,
+      sampleName: sample?.name,
     });
     setTesting(false);
-    if (result.ok) toast.success(`Test sent to ${result.data.to}.`);
+    if (result.ok) toast.success(sample ? `Test sent to ${result.data.to}, written as if to ${sample.name}.` : `Test sent to ${result.data.to}.`);
     else toast.error(result.error);
   };
 
@@ -154,14 +157,32 @@ export default function CampaignForm({ certificates }: { certificates: Certifica
         <Field label="Body" htmlFor="body" error={errors.content?.text?.message}>
           <Textarea id="body" rows={14} className="font-mono text-sm" placeholder={"Hi {{name}},\n\n…"} aria-invalid={Boolean(errors.content?.text)} {...register("content.text")} />
         </Field>
-        {preview && first && (
+        {preview && sample && (
           <div className="rounded-lg border bg-muted/40 p-4 text-sm">
-            <p className="text-xs text-muted-foreground">As {first.email} will see it</p>
+            {recipients.length > 1 ? (
+              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                <label htmlFor="previewRecipient">As this person will see it</label>
+                <Select value={sample.email} onValueChange={setPreviewEmail}>
+                  <SelectTrigger id="previewRecipient" size="sm" className="max-w-full bg-background">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {recipients.map((r) => (
+                      <SelectItem key={r.email} value={r.email}>
+                        {r.name} &lt;{r.email}&gt;
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            ) : (
+              <p className="text-xs text-muted-foreground">As {sample.email} will see it</p>
+            )}
             <p className="mt-2 font-medium">{preview.subject || "(no subject)"}</p>
             <pre className="mt-2 font-sans whitespace-pre-wrap text-muted-foreground">{preview.text}</pre>
             {certificate && (
               <p className="mt-3 flex items-center gap-1.5 border-t pt-3 text-xs text-muted-foreground">
-                <Paperclip className="size-3.5" aria-hidden="true" /> Attached: {certificate.eventTitle} certificate for {first.name} (PDF)
+                <Paperclip className="size-3.5" aria-hidden="true" /> Attached: {certificate.eventTitle} certificate for {sample.name} (PDF)
               </p>
             )}
           </div>
