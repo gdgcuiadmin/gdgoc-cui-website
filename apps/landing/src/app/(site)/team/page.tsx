@@ -3,20 +3,14 @@ import Image from "next/image";
 import PageHero from "@/components/site/PageHero";
 import { ArrowOutIcon } from "@/components/ui/Icons";
 import { sizedImage } from "@/lib/cloudinary";
-import { getMembers, type Member } from "@/lib/content";
-import leadPhoto from "../../../../public/assets/lead.jpg";
+import { blurPlaceholder } from "@/lib/cloudinary-blur";
+import { getLead, getMembers, type Lead, type Member } from "@/lib/content";
 
 export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "Team",
   description: "The students who run GDG on Campus COMSATS Lahore.",
-};
-
-const LEAD = {
-  name: "Waqar Ahmad",
-  role: "Organizer (Lead)",
-  linkedin: "https://www.linkedin.com/in/waqar-ahmad321/",
 };
 
 const MEMBER_TONES = ["var(--color-blue)", "var(--color-red)", "var(--color-yellow)", "var(--color-green)"] as const;
@@ -59,38 +53,60 @@ function MemberCard({ member, index }: { member: Member; index: number }) {
   );
 }
 
+async function LeadSection({ lead }: { lead: Lead }) {
+  const [intro, ...rest] = lead.paragraphs;
+  const firstName = lead.name.split(/\s+/)[0] ?? lead.name;
+  const blurDataURL = lead.imageUrl ? await blurPlaceholder(lead.imageUrl) : undefined;
+  return (
+    <section className="lead tone-paper" aria-labelledby="lead-title">
+      <div className="wrap lead-layout">
+        <div className="lead-photo slab">
+          {lead.imageUrl && (
+            <Image
+              src={lead.imageUrl}
+              width={800}
+              height={1000}
+              alt={`Portrait of ${lead.name}`}
+              sizes="(min-width: 56rem) 40vw, 100vw"
+              placeholder={blurDataURL ? "blur" : "empty"}
+              blurDataURL={blurDataURL}
+              data-reveal="slab"
+            />
+          )}
+        </div>
+        <div className="lead-text">
+          <p className="label">{lead.position}</p>
+          <h2 id="lead-title" className="text-h1 mt-3" data-reveal="lines">
+            {lead.name}
+          </h2>
+          {intro && (
+            <div className="mt-8 space-y-5" data-reveal="up">
+              <p className="text-lead">{intro}</p>
+              {rest.map((paragraph) => (
+                <p key={paragraph}>{paragraph}</p>
+              ))}
+            </div>
+          )}
+          {lead.linkedinUrl && (
+            <a className="btn mt-10" href={lead.linkedinUrl} target="_blank" rel="noreferrer">
+              {firstName} on LinkedIn <ArrowOutIcon className="btn-arrow" />
+            </a>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default async function TeamPage() {
-  const members = await getMembers();
+  const [lead, members] = await Promise.all([getLead(), getMembers()]);
   return (
     <>
       <PageHero tone="green" label="The team" title="The people who run it.">
         <p className="text-lead max-w-[42ch]">Every event, every certificate and this website are made by students who give up their evenings to do it.</p>
       </PageHero>
 
-      <section className="lead tone-paper" aria-labelledby="lead-title">
-        <div className="wrap lead-layout">
-          <div className="lead-photo slab">
-            <Image src={leadPhoto} alt={`Portrait of ${LEAD.name}`} sizes="(min-width: 56rem) 40vw, 100vw" placeholder="blur" data-reveal="slab" />
-          </div>
-          <div className="lead-text">
-            <p className="label">{LEAD.role}</p>
-            <h2 id="lead-title" className="text-h1 mt-3" data-reveal="lines">
-              {LEAD.name}
-            </h2>
-            <div className="mt-8 space-y-5" data-reveal="up">
-              <p className="text-lead">
-                Waqar leads GDG on Campus at COMSATS Lahore. He&rsquo;s a software engineer, hackathon enthusiast and someone who loves turning crazy ideas into things people can actually use. He&rsquo;s passionate about technology, building products and creating opportunities for students to explore what they can do beyond the classroom.
-              </p>
-              <p>
-                With a community of 3,500+ members, the chapter is all about learning, building and making things happen. From hands-on tech sessions and Google-powered learning experiences to hackathons, startup events, company visits and industry collaborations, there&rsquo;s always something happening. Waqar wants to make sure students don&rsquo;t just attend events, but leave with new skills, connections, ideas and things they&rsquo;ve actually built.
-              </p>
-            </div>
-            <a className="btn mt-10" href={LEAD.linkedin} target="_blank" rel="noreferrer">
-              Waqar on LinkedIn <ArrowOutIcon className="btn-arrow" />
-            </a>
-          </div>
-        </div>
-      </section>
+      {lead && <LeadSection lead={lead} />}
 
       <section className="members tone-paper" aria-labelledby="members-title">
         <div className="wrap">

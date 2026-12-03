@@ -1,57 +1,10 @@
 import "server-only";
-import { collection, getDocs } from "firebase/firestore/lite";
-import { z } from "zod";
+import { and, asc, desc, eq, gte, ne, not, or, lt } from "drizzle-orm";
 import type { GoogleColor } from "@/components/gate/gate-shape";
-import { getDb } from "./firebase";
+import { db } from "@/server/db/client";
+import { events, galleryImages, resources, teamMembers } from "@/server/db/schema";
 
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const CAMPUS_TIME_ZONE = "Asia/Karachi";
-
-const optionalUrl = z.url().optional().catch(undefined);
-
-const eventSchema = z.object({
-  title: z.string().trim().min(1),
-  description: z.string().trim().catch(""),
-  date: z.string().regex(ISO_DATE),
-  time: z.string().trim().catch(""),
-  location: z.string().trim().catch(""),
-  status: z.enum(["upcoming", "completed", "cancelled"]).catch("completed"),
-  color: z.string().catch("google-blue"),
-  tags: z.array(z.string().trim().min(1)).catch([]),
-  image_url: optionalUrl,
-  registration_url: optionalUrl,
-});
-
-const memberSchema = z.object({
-  name: z.string().trim().min(1),
-  position: z.string().trim().catch(""),
-  department: z.string().trim().catch(""),
-  bio: z.string().trim().catch(""),
-  image_url: optionalUrl,
-  linkedin_url: optionalUrl,
-  github_url: optionalUrl,
-  twitter_url: optionalUrl,
-  email: z.email().optional().catch(undefined),
-  order_index: z.number().catch(0),
-  active: z.boolean().catch(false),
-});
-
-const photoSchema = z.object({
-  image_url: z.url(),
-  title: z.string().trim().catch(""),
-  alt_text: z.string().trim().catch(""),
-  description: z.string().trim().optional().catch(undefined),
-  event_id: z.string().nullish().catch(undefined),
-  order_index: z.number().catch(0),
-});
-
-const resourceSchema = z.object({
-  name: z.string().trim().min(1),
-  description: z.string().trim().catch(""),
-  url: z.url(),
-  category: z.string().trim().min(1).catch("Other"),
-  order_index: z.number().catch(0),
-});
 
 export interface SiteEvent {
   id: string;
@@ -76,6 +29,14 @@ export interface Member {
   links: { label: string; href: string }[];
 }
 
+export interface Lead {
+  name: string;
+  position: string;
+  paragraphs: string[];
+  imageUrl?: string;
+  linkedinUrl?: string;
+}
+
 export interface Photo {
   id: string;
   imageUrl: string;
@@ -93,92 +54,111 @@ export interface Resource {
   category: string;
 }
 
-async function readCollection<T>(name: string, schema: z.ZodType<T>): Promise<{ id: string; data: T }[]> {
-  const snapshot = await getDocs(collection(getDb(), name));
-  return snapshot.docs.flatMap((doc) => {
-    const parsed = schema.safeParse(doc.data());
-    if (parsed.success) return [{ id: doc.id, data: parsed.data }];
-    console.warn(JSON.stringify({ msg: "skipped invalid document", collection: name, id: doc.id }));
-    return [];
-  });
-}
-
-const toGoogleColor = (value: string): GoogleColor => {
-  const name = value.replace("google-", "");
-  return name === "red" || name === "yellow" || name === "green" ? name : "blue";
-};
-
 const campusToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: CAMPUS_TIME_ZONE }).format(new Date());
 
-export async function getEvents(): Promise<{ upcoming: SiteEvent[]; past: SiteEvent[] }> {
-  const rows = await readCollection("events", eventSchema);
-  const today = campusToday();
-  const events = rows
-    .filter(({ data }) => data.status !== "cancelled")
-    .map(({ id, data }) => ({
-      isUpcoming: data.status === "upcoming" && data.date >= today,
-      event: {
-        id,
-        title: data.title,
-        description: data.description,
-        date: data.date,
-        time: data.time,
-        location: data.location,
-        color: toGoogleColor(data.color),
-        tags: data.tags,
-        imageUrl: data.image_url,
-        registrationUrl: data.registration_url,
-      } satisfies SiteEvent,
-    }));
+const eventColumns = {
+  id: events.id,
+  title: events.title,
+  description: events.description,
+  date: events.date,
+  time: events.time,
+  location: events.location,
+  color: events.color,
+  tags: events.tags,
+  imageUrl: events.imageUrl,
+  registrationUrl: events.registrationUrl,
+};
 
+const toSiteEvent = ({ imageUrl, registrationUrl, ...event }: { imageUrl: string | null; registrationUrl: string | null } & Omit<SiteEvent, "imageUrl" | "registrationUrl">): SiteEvent => ({
+  ...event,
+  imageUrl: imageUrl ?? undefined,
+  registrationUrl: registrationUrl ?? undefined,
+});
+
+// An event is upcoming until its day has passed on campus; after that it counts as past even if nobody marked it completed.
+export async function getEvents(): Promise<{ upcoming: SiteEvent[]; past: SiteEvent[] }> {
+  const today = campusToday();
+  const isUpcoming = and(eq(events.status, "upcoming"), gte(events.date, today));
+  const [upcoming, past] = await Promise.all([
+    db.select(eventColumns).from(events).where(isUpcoming).orderBy(asc(events.date), asc(events.title)),
+    db
+      .select(eventColumns)
+      .from(events)
+      .where(and(ne(events.status, "cancelled"), or(not(eq(events.status, "upcoming")), lt(events.date, today))))
+      .orderBy(desc(events.date), asc(events.title)),
+  ]);
+  return { upcoming: upcoming.map(toSiteEvent), past: past.map(toSiteEvent) };
+}
+
+// The core team grid: active members other than the lead, who has a section of their own.
+export async function getMembers(): Promise<Member[]> {
+  const rows = await db
+    .select()
+    .from(teamMembers)
+    .where(and(eq(teamMembers.active, true), eq(teamMembers.isLead, false)))
+    .orderBy(asc(teamMembers.orderIndex), asc(teamMembers.name));
+  return rows.map((m) => ({
+    id: m.id,
+    name: m.name,
+    position: m.position,
+    department: m.department,
+    bio: m.bio,
+    imageUrl: m.imageUrl ?? undefined,
+    links: [
+      m.linkedinUrl && { label: "LinkedIn", href: m.linkedinUrl },
+      m.githubUrl && { label: "GitHub", href: m.githubUrl },
+      m.twitterUrl && { label: "X", href: m.twitterUrl },
+      m.email && { label: "Email", href: `mailto:${m.email}` },
+    ].filter((link): link is { label: string; href: string } => Boolean(link)),
+  }));
+}
+
+export async function getLead(): Promise<Lead | null> {
+  const [lead] = await db
+    .select()
+    .from(teamMembers)
+    .where(and(eq(teamMembers.isLead, true), eq(teamMembers.active, true)))
+    .limit(1);
+  if (!lead) return null;
   return {
-    upcoming: events.filter((e) => e.isUpcoming).map((e) => e.event).sort((a, b) => a.date.localeCompare(b.date)),
-    past: events.filter((e) => !e.isUpcoming).map((e) => e.event).sort((a, b) => b.date.localeCompare(a.date)),
+    name: lead.name,
+    position: lead.position,
+    // A blank line in the bio starts a new paragraph.
+    paragraphs: lead.bio
+      .split(/\n\s*\n/)
+      .map((p) => p.trim())
+      .filter(Boolean),
+    imageUrl: lead.imageUrl ?? undefined,
+    linkedinUrl: lead.linkedinUrl ?? undefined,
   };
 }
 
-export async function getMembers(): Promise<Member[]> {
-  const rows = await readCollection("team_members", memberSchema);
-  return rows
-    .filter(({ data }) => data.active)
-    .sort((a, b) => a.data.order_index - b.data.order_index)
-    .map(({ id, data }) => ({
-      id,
-      name: data.name,
-      position: data.position,
-      department: data.department,
-      bio: data.bio,
-      imageUrl: data.image_url,
-      links: [
-        data.linkedin_url && { label: "LinkedIn", href: data.linkedin_url },
-        data.github_url && { label: "GitHub", href: data.github_url },
-        data.twitter_url && { label: "X", href: data.twitter_url },
-        data.email && { label: "Email", href: `mailto:${data.email}` },
-      ].filter((link): link is { label: string; href: string } => Boolean(link)),
-    }));
-}
-
 export async function getPhotos(): Promise<Photo[]> {
-  const [rows, eventRows] = await Promise.all([
-    readCollection("gallery_images", photoSchema),
-    readCollection("events", z.object({ title: z.string() })),
-  ]);
-  const eventTitles = new Map(eventRows.map(({ id, data }) => [id, data.title]));
-  return rows
-    .sort((a, b) => a.data.order_index - b.data.order_index)
-    .map(({ id, data }) => ({
-      id,
-      imageUrl: data.image_url,
-      title: data.title,
-      alt: data.alt_text || data.title || "Photo from a GDG on Campus COMSATS Lahore event",
-      description: data.description,
-      eventTitle: data.event_id ? eventTitles.get(data.event_id) : undefined,
-    }));
+  const rows = await db
+    .select({
+      id: galleryImages.id,
+      imageUrl: galleryImages.imageUrl,
+      title: galleryImages.title,
+      altText: galleryImages.altText,
+      description: galleryImages.description,
+      eventTitle: events.title,
+    })
+    .from(galleryImages)
+    .leftJoin(events, eq(events.id, galleryImages.eventId))
+    .orderBy(asc(galleryImages.orderIndex), asc(galleryImages.createdAt));
+  return rows.map((p) => ({
+    id: p.id,
+    imageUrl: p.imageUrl,
+    title: p.title,
+    alt: p.altText || p.title || "Photo from a GDG on Campus COMSATS Lahore event",
+    description: p.description ?? undefined,
+    eventTitle: p.eventTitle ?? undefined,
+  }));
 }
 
 export async function getResources(): Promise<Resource[]> {
-  const rows = await readCollection("resources", resourceSchema);
-  return rows
-    .sort((a, b) => a.data.category.localeCompare(b.data.category) || a.data.order_index - b.data.order_index)
-    .map(({ id, data }) => ({ id, name: data.name, description: data.description, url: data.url, category: data.category }));
+  return db
+    .select({ id: resources.id, name: resources.name, description: resources.description, url: resources.url, category: resources.category })
+    .from(resources)
+    .orderBy(asc(resources.category), asc(resources.orderIndex), asc(resources.name));
 }

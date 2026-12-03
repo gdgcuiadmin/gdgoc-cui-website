@@ -22,10 +22,17 @@ async function embedBuildCityFont(pdf: PDFDocument) {
   return pdf.embedFont(await response.arrayBuffer());
 }
 
+async function loadTemplate(templateUrl: string) {
+  const response = await fetch(templateUrl);
+  if (!response.ok) {
+    throw new Error(`Failed to load certificate template (${response.status})`);
+  }
+  return new Uint8Array(await response.arrayBuffer());
+}
+
 // Puts the attendee's name across the middle of the event's certificate image.
-export async function buildCertificatePdf(templateBase64: string, name: string, eventTitle?: string): Promise<Blob> {
-  const base64 = templateBase64.includes(",") ? (templateBase64.split(",")[1] ?? "") : templateBase64;
-  const templateBytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+export async function buildCertificatePdf(templateUrl: string, name: string, eventTitle?: string): Promise<Blob> {
+  const templateBytes = await loadTemplate(templateUrl);
 
   const pdf = await PDFDocument.create();
   const image = isPng(templateBytes) ? await pdf.embedPng(templateBytes) : await pdf.embedJpg(templateBytes);

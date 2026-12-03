@@ -108,7 +108,7 @@ async function seed(db: ReturnType<typeof connect>["db"], reset: boolean) {
       {
         name: "Ayesha Khan",
         position: "Organizer (Lead)",
-        bio: "Ayesha leads the chapter.",
+        bio: "Ayesha leads the chapter and runs the build nights.\n\nShe wants every student to leave an event with something they made.",
         imageUrl: demoImage("cld-sample-3.jpg"),
         linkedinUrl: "https://www.linkedin.com/",
         isLead: true,
