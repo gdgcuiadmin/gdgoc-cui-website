@@ -161,6 +161,7 @@ Campaigns are sent from the club's Gmail account over SMTP (port 465) with an [A
 
 - `packages/mail` holds the shared core: recipient parsing, `{{name}}`/`{{email}}` templating and the Nodemailer sender.
 - The **Email** tab in the admin panel stores each campaign and its recipients in Postgres and sends one recipient per second while the tab is open. Progress is stored per recipient, so sending can be paused, resumed or retried.
+- A campaign can go to an event certificate's attendees instead of a list. Each email then carries that person's certificate as a PDF, built on the server while sending: the same file the public certificates page downloads.
 - From the terminal: `pnpm --filter @gdgoc/mail cli -- recipients.csv --subject "Hi {{name}}" --body body.txt` validates the list; add `--send` to send. Credentials go in `packages/mail/.env`.
 
 ## Deployment (Vercel + Neon)
@@ -175,15 +176,16 @@ The app is one Vercel project with **Root Directory** `apps/web`. `apps/web/verc
 4. **Add the remaining variables** under **Settings → Environment Variables**, for all environments: `BETTER_AUTH_SECRET` (`openssl rand -base64 32`), and `GMAIL_USER` and `GMAIL_APP_PASSWORD` if campaigns should send. Don't set `BETTER_AUTH_URL`.
 5. **Turn on analytics.** Open **Analytics** in the project and click **Enable**. Until then the site's analytics script returns 404; nothing else breaks.
 6. **Deploy** (Deployments → Redeploy, or push to the connected branch). The build creates the tables in the production database.
-7. **Load content and the first admin** from your machine. Copy the production `DATABASE_URL`, `DATABASE_URL_UNPOOLED` and `BLOB_READ_WRITE_TOKEN` into `apps/web/.env.production.local` (from the database's and the Blob store's page under **Storage**; `vercel env pull` only returns placeholders for these, because they're sensitive). Then, in a fresh terminal:
+7. **Load content and the first admin** from your machine. Copy the production `DATABASE_URL`, `DATABASE_URL_UNPOOLED` and `BLOB_READ_WRITE_TOKEN` into `apps/web/.env.prod` (from the database's and the Blob store's page under **Storage**; `vercel env pull` only returns placeholders for these, because they're sensitive). Then, in a fresh terminal:
 
    ```bash
    cd apps/web
-   P="pnpm exec tsx --env-file=.env --env-file=.env.production.local"   # the second file wins
-   $P scripts/import-firestore.ts --dry-run
-   $P scripts/import-firestore.ts
-   $P scripts/user-add.ts you@example.com admin "Your Name"
+   pnpm exec tsx --env-file=.env --env-file=.env.prod scripts/import-firestore.ts --dry-run
+   pnpm exec tsx --env-file=.env --env-file=.env.prod scripts/import-firestore.ts
+   pnpm exec tsx --env-file=.env --env-file=.env.prod scripts/user-add.ts you@example.com admin "Your Name"
    ```
+
+   The second file wins. Don't name it `.env.production.local` or `.env.production`: Next.js loads those on its own, so `pnpm build` and `pnpm start` would then run against production.
 
    Variables already set in your shell override both files, so don't `source` env files into it first.
 
