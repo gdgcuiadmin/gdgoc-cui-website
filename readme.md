@@ -37,7 +37,7 @@ Content is read from Postgres on the server, so pages arrive already filled in. 
 
 ### Admin panel (`/admin`)
 
-Staff sign in with an email and password. There is no sign-up page: an admin creates each account with `pnpm user:add` (see [Staff accounts](#staff-accounts)). Google sign-in can be switched on later by setting `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+Staff sign in with Google. Only emails on the allowlist get in: an admin adds people under **Users** (see [Staff accounts](#staff-accounts)). Locally, `APP_ENV=dev` swaps Google for email and password, with the seeded accounts filled in on the login page.
 
 - **Editors** create, edit, reorder and delete events, team members (including the lead), gallery images and resources, add certificate entries (PNG or JPEG template plus an `.xlsx` attendee list), and send email campaigns.
 - **Admins** can do all of that and also manage who has access under **Users**.
@@ -57,7 +57,7 @@ Staff sign in with an email and password. There is no sign-up page: an admin cre
 | UI | Tailwind CSS 4; shadcn/ui components in the admin panel |
 | Animation | GSAP + ScrollTrigger, Lenis, WebGL 2 |
 | Database | Postgres (Neon in production, Docker locally) through Drizzle ORM |
-| Auth | Better Auth (email and password, optional Google), roles `admin` and `editor` |
+| Auth | Better Auth (Google in production, email and password locally), roles `admin` and `editor` |
 | Images | Vercel Blob for uploads, served through Next's image optimizer |
 | Email | EmailJS for the contact form; Gmail SMTP via Nodemailer (`packages/mail`) for campaigns |
 | Certificates | `pdf-lib` for PDF generation, `xlsx` for attendee lists |
@@ -125,23 +125,29 @@ pnpm --filter web build
 | Variable | Locally | On Vercel |
 | --- | --- | --- |
 | `DATABASE_URL`, `DATABASE_URL_UNPOOLED` | the Docker URL; unpooled not needed | set by the Neon integration |
-| `BETTER_AUTH_SECRET` | any random string | `openssl rand -base64 32`, set by hand |
+| `APP_ENV` | `dev` | leave unset (`prod`) |
+| `BETTER_AUTH_SECRET` | any random string | `openssl rand -base64 32`, set by hand, the same for all environments |
 | `BETTER_AUTH_URL` | `http://localhost:3000` | leave unset |
 | `BLOB_READ_WRITE_TOKEN` | leave empty | set by connecting a Blob store |
 | `GMAIL_USER`, `GMAIL_APP_PASSWORD` | only to test campaigns | set by hand to send campaigns |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | optional | optional |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | only to try Google sign-in | set by hand |
 | `FIREBASE_*` | only for the Firestore import | not needed |
 
 ## Staff accounts
 
-```bash
-pnpm user:add someone@example.com editor "Full Name"
-pnpm user:add someone@example.com admin
-```
+`APP_ENV` decides how people sign in to `/admin`:
 
-This creates the account, or gives an existing one a new password, and prints a generated password once. Pass it on privately. Running it again for the same email resets the password and signs that person out everywhere, which is also how to recover a lost password.
+- **`prod`** (the default, and the only option on the production deployment): Google only. An admin adds someone's Google email and role under **Users**; they can sign in straight away. Removing them signs them out everywhere. The first admin is added from the terminal:
 
-To run it against production, see step 7 of [First-time setup](#first-time-setup).
+  ```bash
+  pnpm allowlist:add you@gmail.com admin
+  ```
+
+  To run it against production, see step 8 of [First-time setup](#first-time-setup).
+
+- **`dev`**: email and password. The login page fills in the accounts `pnpm db:seed` creates (`dev-admin@example.com` and `dev-editor@example.com`, password `dev-password`). `pnpm user:add someone@example.com editor "Full Name"` makes another one and prints its password.
+
+To try Google sign-in locally, set `APP_ENV=prod` and the `GOOGLE_*` variables, and add `http://localhost:3000/api/auth/callback/google` as a redirect URI on the OAuth client.
 
 ## Importing from Firestore
 
@@ -173,27 +179,28 @@ The app is one Vercel project with **Root Directory** `apps/web`. `apps/web/verc
 1. **Create the project.** In Vercel, **Add New → Project**, import this repository and set **Root Directory** to `apps/web`. Leave the framework, build and install settings as detected; `vercel.json` overrides them. Don't deploy yet, or let the first deploy fail; it has no database.
 2. **Add the database.** In the project, **Storage → Create Database → Neon**, region **Singapore (aws-ap-southeast-1)**. Connect it to the project for Production, Preview and Development, and turn on a database branch per preview deployment. The integration sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED`.
 3. **Add image storage.** **Storage → Create → Blob**, connect it to all environments. This sets `BLOB_READ_WRITE_TOKEN`.
-4. **Add the remaining variables** under **Settings → Environment Variables**, for all environments: `BETTER_AUTH_SECRET` (`openssl rand -base64 32`), and `GMAIL_USER` and `GMAIL_APP_PASSWORD` if campaigns should send. Don't set `BETTER_AUTH_URL`.
-5. **Turn on analytics.** Open **Analytics** in the project and click **Enable**. Until then the site's analytics script returns 404; nothing else breaks.
-6. **Deploy** (Deployments → Redeploy, or push to the connected branch). The build creates the tables in the production database.
-7. **Load content and the first admin** from your machine. Copy the production `DATABASE_URL`, `DATABASE_URL_UNPOOLED` and `BLOB_READ_WRITE_TOKEN` into `apps/web/.env.prod` (from the database's and the Blob store's page under **Storage**; `vercel env pull` only returns placeholders for these, because they're sensitive). Then, in a fresh terminal:
+4. **Create the Google sign-in client.** In [Google Cloud Console](https://console.cloud.google.com/apis/credentials), **Create credentials → OAuth client ID**, type **Web application**. Add the authorized redirect URI `https://<production domain>/api/auth/callback/google`. If the consent screen asks, set it to **External** and publish it; the app only asks for name and email.
+5. **Add the remaining variables** under **Settings → Environment Variables**, for all environments: `BETTER_AUTH_SECRET` (`openssl rand -base64 32`, one value for all of them), `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, and `GMAIL_USER` and `GMAIL_APP_PASSWORD` if campaigns should send. Don't set `BETTER_AUTH_URL` or `APP_ENV`.
+6. **Turn on analytics.** Open **Analytics** in the project and click **Enable**. Until then the site's analytics script returns 404; nothing else breaks.
+7. **Deploy** (Deployments → Redeploy, or push to the connected branch). The build creates the tables in the production database.
+8. **Load content and the first admin** from your machine. Copy the production `DATABASE_URL`, `DATABASE_URL_UNPOOLED` and `BLOB_READ_WRITE_TOKEN` into `apps/web/.env.prod` (from the database's and the Blob store's page under **Storage**; `vercel env pull` only returns placeholders for these, because they're sensitive). Then, in a fresh terminal:
 
    ```bash
    cd apps/web
    pnpm exec tsx --env-file=.env --env-file=.env.prod scripts/import-firestore.ts --dry-run
    pnpm exec tsx --env-file=.env --env-file=.env.prod scripts/import-firestore.ts
-   pnpm exec tsx --env-file=.env --env-file=.env.prod scripts/user-add.ts you@example.com admin "Your Name"
+   pnpm exec tsx --env-file=.env --env-file=.env.prod scripts/allowlist-add.ts you@gmail.com admin
    ```
 
    The second file wins. Don't name it `.env.production.local` or `.env.production`: Next.js loads those on its own, so `pnpm build` and `pnpm start` would then run against production.
 
    Variables already set in your shell override both files, so don't `source` env files into it first.
 
-   Then sign in at `/admin` on the production URL.
+   Then sign in with that Google account at `/admin` on the production URL.
 
 ### Preview deployments
 
-Every pushed branch and pull request gets its own preview URL. With Neon branching on, each preview gets a copy of the production database at the moment it was created, so editing content in a preview doesn't touch production. Uploaded images all go to the same Blob store. Sign-in works on preview URLs with the same accounts that existed when the branch was copied.
+Every pushed branch and pull request gets its own preview URL. With Neon branching on, each preview gets a copy of the production database at the moment it was created, so editing content in a preview doesn't touch production. Uploaded images all go to the same Blob store. Google sign-in works on preview URLs too: Google only returns to the production URL, so production finishes the sign-in and hands the account back to the preview, which signs the person in against its own database copy. That's why `BETTER_AUTH_SECRET` has to be the same in every environment. Who can sign in is the allowlist as it was when the branch was copied.
 
 ## Contributing
 

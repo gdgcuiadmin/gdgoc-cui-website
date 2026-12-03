@@ -1,4 +1,5 @@
 // Creates an admin sign-in (email + password), or gives an existing one a new password.
+// Passwords only work with APP_ENV=dev; production staff sign in with Google (`pnpm allowlist:add`).
 // Usage: pnpm user:add <email> [admin|editor] [name]
 // Prints a generated password once. Setting a new password also signs the person out everywhere.
 import { randomBytes } from "node:crypto";

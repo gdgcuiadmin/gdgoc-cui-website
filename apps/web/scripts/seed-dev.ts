@@ -4,16 +4,11 @@
 import { hashPassword } from "better-auth/crypto";
 import { sql } from "drizzle-orm";
 import sharp from "sharp";
+import { DEV_ACCOUNTS, DEV_PASSWORD } from "../src/lib/dev-accounts";
 import type { UploadTarget } from "../src/lib/uploads";
 import * as schema from "../src/server/db/schema";
 import { storeImage } from "../src/server/storage";
 import { connect, isLocalUrl, describeError } from "./db";
-
-const DEV_PASSWORD = "dev-password";
-const STAFF = [
-  { email: "dev-admin@example.com", name: "Dev Admin", role: "admin" },
-  { email: "dev-editor@example.com", name: "Dev Editor", role: "editor" },
-] as const;
 
 // Plain colour blocks stand in for photos. They're stored like real uploads, always in the local
 // .uploads/ folder (never Vercel Blob), so the admin and the image optimizer behave as they will live.
@@ -70,7 +65,7 @@ async function seed(db: ReturnType<typeof connect>["db"], reset: boolean) {
     }
 
     const passwordHash = await hashPassword(DEV_PASSWORD);
-    for (const staff of STAFF) {
+    for (const staff of DEV_ACCOUNTS) {
       const [created] = await tx
         .insert(schema.user)
         .values({ email: staff.email, name: staff.name, role: staff.role, emailVerified: true })
@@ -165,8 +160,8 @@ async function seed(db: ReturnType<typeof connect>["db"], reset: boolean) {
     ]);
   });
 
-  console.log("Seeded. Sign in at /admin/login with:");
-  for (const staff of STAFF) console.log(`  ${staff.email} / ${DEV_PASSWORD} (${staff.role})`);
+  console.log("Seeded. With APP_ENV=dev, sign in at /admin/login with:");
+  for (const staff of DEV_ACCOUNTS) console.log(`  ${staff.email} / ${DEV_PASSWORD} (${staff.role})`);
   console.log("Certificate lookup: Intro to Flutter Workshop + attendee@example.com");
 }
 
