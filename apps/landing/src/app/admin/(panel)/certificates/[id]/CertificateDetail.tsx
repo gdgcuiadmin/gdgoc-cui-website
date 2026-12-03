@@ -4,7 +4,7 @@ import { Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import AttendeeImport, { type Attendee } from "@/components/admin/AttendeeImport";
+import PeopleImport, { type Person } from "@/components/admin/PeopleImport";
 import ConfirmAction from "@/components/admin/ConfirmAction";
 import DataTable, { type ColumnDef } from "@/components/admin/DataTable";
 import FormSection from "@/components/admin/FormSection";
@@ -17,7 +17,7 @@ type Row = Detail["attendees"][number];
 
 function AddAttendees({ certificateId }: { certificateId: string }) {
   const router = useRouter();
-  const [attendees, setAttendees] = useState<Attendee[]>([]);
+  const [attendees, setAttendees] = useState<Person[]>([]);
   const [key, setKey] = useState(0);
   const [pending, startTransition] = useTransition();
   const save = () =>
@@ -34,7 +34,7 @@ function AddAttendees({ certificateId }: { certificateId: string }) {
     });
   return (
     <div className="space-y-3">
-      <AttendeeImport key={key} onChange={setAttendees} />
+      <PeopleImport key={key} onChange={setAttendees} />
       {attendees.length > 0 && (
         <Button type="button" onClick={save} disabled={pending}>
           {pending ? "Adding…" : `Add ${attendees.length} attendees`}

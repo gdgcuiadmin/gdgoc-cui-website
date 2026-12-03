@@ -12,7 +12,7 @@ import type { ActionResult } from "@/lib/admin/action-result";
 export function useActionSubmit<TInput extends FieldValues, TOutput, TResult>(
   form: UseFormReturn<TInput, unknown, TOutput>,
   action: (values: TOutput) => Promise<ActionResult<TResult>>,
-  { success, redirectTo }: { success: string; redirectTo?: string },
+  { success, redirectTo }: { success: string; redirectTo?: string | ((data: TResult) => string) },
 ) {
   const router = useRouter();
   return form.handleSubmit(async (values) => {
@@ -25,7 +25,7 @@ export function useActionSubmit<TInput extends FieldValues, TOutput, TResult>(
       return;
     }
     toast.success(success);
-    if (redirectTo) router.push(redirectTo);
+    if (redirectTo) router.push(typeof redirectTo === "function" ? redirectTo(result.data) : redirectTo);
     router.refresh();
   });
 }

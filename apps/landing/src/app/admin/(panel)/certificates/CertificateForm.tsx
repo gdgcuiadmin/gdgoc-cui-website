@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
-import AttendeeImport from "@/components/admin/AttendeeImport";
+import PeopleImport from "@/components/admin/PeopleImport";
 import Field from "@/components/admin/Field";
 import { formatDay } from "@/components/admin/format";
 import FormFooter from "@/components/admin/FormFooter";
@@ -62,7 +62,7 @@ export default function CertificateForm({ events }: { events: CertificateCandida
 
       <FormSection title="Attendees" description="People look themselves up by email. Columns are matched by header: one containing “name”, one containing “mail”.">
         <Field label="Attendee list" error={errors.attendees?.message ?? errors.attendees?.root?.message}>
-          <Controller control={control} name="attendees" render={({ field }) => <AttendeeImport onChange={field.onChange} invalid={Boolean(errors.attendees)} />} />
+          <Controller control={control} name="attendees" render={({ field }) => <PeopleImport onChange={field.onChange} invalid={Boolean(errors.attendees)} />} />
         </Field>
       </FormSection>
 

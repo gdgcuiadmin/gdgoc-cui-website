@@ -1,12 +1,13 @@
 "use client";
 
-import { parseCsv, parseRecipientRows, type ParsedRecipients } from "@gdgoc/mail";
+import { parseCsv, parseRecipientRows, parseRecipientText, type ParsedRecipients } from "@gdgoc/mail";
 import { FileSpreadsheet } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { Button } from "@/components/admin/ui/button";
+import { Textarea } from "@/components/admin/ui/textarea";
 import { cn } from "@/components/admin/utils";
 
-export type Attendee = { name: string; email: string };
+export type Person = { name: string; email: string };
 
 async function readRows(file: File): Promise<Record<string, unknown>[]> {
   if (/\.csv$/i.test(file.name) || file.type === "text/csv") return parseCsv(await file.text());
@@ -17,14 +18,40 @@ async function readRows(file: File): Promise<Record<string, unknown>[]> {
   return sheet ? XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: "", raw: false }) : [];
 }
 
-// Reads an .xlsx/.csv attendee list in the browser: finds the name and email columns, trims,
-// lowercases and de-duplicates emails, and shows what will be imported before anything is saved.
-export default function AttendeeImport({ onChange, invalid }: { onChange: (attendees: Attendee[]) => void; invalid?: boolean }) {
+// Reads a list of people in the browser, from an .xlsx/.csv file or (optionally) pasted text: finds the
+// name and email columns, trims, lowercases and de-duplicates emails, and previews the result before anything is saved.
+export default function PeopleImport({
+  onChange,
+  invalid,
+  allowPaste = false,
+  max,
+}: {
+  onChange: (people: Person[]) => void;
+  invalid?: boolean;
+  allowPaste?: boolean;
+  max?: number;
+}) {
   const inputId = useId();
   const fileRef = useRef<HTMLInputElement>(null);
+  const [mode, setMode] = useState<"file" | "paste">("file");
   const [fileName, setFileName] = useState<string | null>(null);
+  const [pasted, setPasted] = useState("");
   const [parsed, setParsed] = useState<ParsedRecipients | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const paste = (text: string) => {
+    setPasted(text);
+    setError(null);
+    try {
+      const result = parseRecipientText(text);
+      setParsed(text.trim() ? result : null);
+      onChange(result.recipients);
+    } catch (e) {
+      setParsed(null);
+      onChange([]);
+      setError(e instanceof Error ? e.message : "That list couldn't be read.");
+    }
+  };
 
   const load = async (file: File | undefined) => {
     if (!file) return;
@@ -44,6 +71,40 @@ export default function AttendeeImport({ onChange, invalid }: { onChange: (atten
 
   return (
     <div className="space-y-4">
+      {allowPaste && (
+        <div className="inline-flex rounded-md border p-0.5 text-sm" role="group" aria-label="How to add people">
+          {(["file", "paste"] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              aria-pressed={mode === m}
+              onClick={() => {
+                setMode(m);
+                setParsed(null);
+                setError(null);
+                setFileName(null);
+                setPasted("");
+                onChange([]);
+              }}
+              className={cn("rounded-[5px] px-3 py-1 text-muted-foreground", mode === m && "bg-secondary font-medium text-foreground")}
+            >
+              {m === "file" ? "Upload a file" : "Paste a list"}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {mode === "paste" ? (
+        <Textarea
+          rows={6}
+          aria-label="People, one per line"
+          aria-invalid={invalid || undefined}
+          className="font-mono text-sm"
+          placeholder={"Jane Doe, jane@example.com\nJohn Doe <john@example.com>"}
+          value={pasted}
+          onChange={(e) => paste(e.target.value)}
+        />
+      ) : (
       <div className={cn("flex flex-wrap items-center gap-3 rounded-lg border border-dashed p-4", invalid && "border-destructive")}>
         <FileSpreadsheet className="size-5 text-muted-foreground" aria-hidden="true" />
         <span className="min-w-0 flex-1 truncate text-sm">{fileName ?? "An .xlsx or .csv file with name and email columns"}</span>
@@ -62,14 +123,16 @@ export default function AttendeeImport({ onChange, invalid }: { onChange: (atten
           {fileName ? "Choose another file" : "Choose file"}
         </Button>
       </div>
+      )}
 
       {error && <p className="text-sm text-destructive">{error}</p>}
 
       {parsed && parsed.recipients.length > 0 && (
         <div className="space-y-3">
           <p className="text-sm">
-            <span className="font-medium">{parsed.recipients.length} attendees</span> ready to import
+            <span className="font-medium">{parsed.recipients.length} people</span> ready to import
             {parsed.rejected.length > 0 && <span className="text-muted-foreground">, {parsed.rejected.length} rows skipped</span>}.
+            {max !== undefined && parsed.recipients.length > max && <span className="text-destructive"> That&rsquo;s over the limit of {max}.</span>}
           </p>
           <div className="max-h-64 overflow-auto rounded-lg border text-sm">
             <table className="w-full">
