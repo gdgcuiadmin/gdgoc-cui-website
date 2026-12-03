@@ -9,10 +9,15 @@ const FormSenderSchema = v.object({
   replyTo: v.union([v.literal(""), EmailSchema]),
 });
 
+// "" means the recipients come from a list; otherwise they're this certificate's attendees, and each
+// email carries their certificate.
+const CertificateIdSchema = v.optional(v.union([v.literal(""), v.pipe(v.string(), v.uuid("Pick a certificate."))]), "");
+
 export const campaignFormSchema = v.object({
   name: v.pipe(v.string(), v.trim(), v.nonEmpty("Give the campaign a name."), v.maxLength(200)),
   sender: FormSenderSchema,
   content: ContentSchema,
+  certificateId: CertificateIdSchema,
   recipients: v.pipe(
     v.array(RecipientSchema),
     v.minLength(1, "Add at least one recipient."),
@@ -20,7 +25,12 @@ export const campaignFormSchema = v.object({
   ),
 });
 
-export const testEmailSchema = v.object({ sender: FormSenderSchema, content: ContentSchema, sampleName: v.optional(v.string()) });
+export const testEmailSchema = v.object({
+  sender: FormSenderSchema,
+  content: ContentSchema,
+  certificateId: CertificateIdSchema,
+  sampleName: v.optional(v.string()),
+});
 
 export type CampaignFormInput = v.InferInput<typeof campaignFormSchema>;
 export type CampaignFormOutput = v.InferOutput<typeof campaignFormSchema>;

@@ -1,0 +1,90 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c8e63ad8-4263-410e-82cd-23ea2cb5824f",
+  "prevIds": [
+    "ebb32710-d0c2-4c37-afa5-cbe928986134"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "campaigns",
+        "certificate_id"
+      ],
+      "writes": [
+        "s|col|public.campaigns.certificate_id",
+        "n|col|public.campaigns.certificate_id",
+        "e|col|public.campaigns.certificate_id"
+      ],
+      "reads": [
+        "n|tbl|public.campaigns",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "campaigns"
+      ],
+      "writes": [
+        "s|fk|public.campaigns.campaigns_certificate_id_event_certificates_id_fkey",
+        "n|fk|public.campaigns.campaigns_certificate_id_event_certificates_id_fkey",
+        "e|fk|public.campaigns.campaigns_certificate_id_event_certificates_id_fkey",
+        "n|con|public.campaigns.campaigns_certificate_id_event_certificates_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.campaigns",
+        "n|sch|public",
+        "n|tbl|public.event_certificates",
+        "n|sch|public",
+        "n|col|public.campaigns.certificate_id",
+        "n|col|public.event_certificates.id",
+        "e|uniqueness|public.event_certificates.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "campaigns",
+        "name": "certificate_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "campaigns",
+        "name": "campaigns_certificate_id_event_certificates_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "certificate_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "event_certificates",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    }
+  ]
+}

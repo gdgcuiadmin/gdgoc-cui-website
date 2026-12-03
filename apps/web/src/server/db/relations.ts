@@ -20,6 +20,7 @@ const appRelations = defineRelations(schema, (r) => ({
   campaigns: {
     recipients: r.many.campaignRecipients(),
     creator: r.one.user({ from: r.campaigns.createdBy, to: r.user.id }),
+    certificate: r.one.eventCertificates({ from: r.campaigns.certificateId, to: r.eventCertificates.id }),
   },
   allowlist: {
     adder: r.one.user({ from: r.allowlist.addedBy, to: r.user.id }),

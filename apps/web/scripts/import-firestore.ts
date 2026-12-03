@@ -417,6 +417,8 @@ async function transform(snapshot: Snapshot, images: ImageStore): Promise<Plan> 
   renumber(plan.resources, (r) => r.category ?? "Other");
 
   const certifiedEvents = new Set<string>();
+  // Firestore certificate id -> new id, for campaigns that attach a certificate.
+  const certificateIds = new Map<string, string>();
   for (const { id, data } of c.event_certificates) {
     const oldTitle = str(data.event_title);
     let eventId = eventIds.get(str(data.event_id));
@@ -469,6 +471,7 @@ async function transform(snapshot: Snapshot, images: ImageStore): Promise<Plan> 
       continue;
     }
     certifiedEvents.add(eventId);
+    certificateIds.set(id, certificateId);
     plan.certificates.push({ id: certificateId, eventId, templateUrl, ...timestamps(data) });
   }
 
@@ -490,6 +493,14 @@ async function transform(snapshot: Snapshot, images: ImageStore): Promise<Plan> 
       note("campaigns", id, "changed", "was sending; imported as paused so it can be resumed");
     } else if (isOneOf(CAMPAIGN_STATUSES, data.status)) status = data.status;
     else note("campaigns", id, "changed", `status ${JSON.stringify(data.status ?? null)} became "draft"`);
+
+    // Campaigns made with certificate emails stored { id, event_title } of the certificate they attach.
+    let certificateId: string | null = null;
+    if (data.certificate) {
+      const ref = data.certificate as Data;
+      certificateId = certificateIds.get(str(ref.id)) ?? null;
+      if (!certificateId) note("campaigns", id, "changed", `its attached certificate (${JSON.stringify(str(ref.event_title))}) wasn't imported, so it no longer attaches one`);
+    }
 
     const campaignId = randomUUID();
     const seen = new Set<string>();
@@ -529,6 +540,7 @@ async function transform(snapshot: Snapshot, images: ImageStore): Promise<Plan> 
       replyTo: str(sender.replyTo) || null,
       subject,
       body,
+      certificateId,
       totalCount: seen.size,
       sentCount: sent,
       failedCount: failed,
@@ -627,6 +639,11 @@ async function verify(tx: Tx, plan: Plan): Promise<Check[]> {
   for (const [id, n] of countBy(plan.recipients, (r) => r.campaignId)) {
     checks.push({ check: `recipients of campaign ${id}`, expected: n, actual: recipientCounts.get(id) ?? 0 });
   }
+
+  const [{ n: attaching }] = (
+    await tx.execute<{ n: number }>(sql`SELECT count(*)::int AS n FROM campaigns WHERE certificate_id IS NOT NULL`)
+  ).rows as [{ n: number }];
+  checks.push({ check: "campaigns attaching a certificate", expected: plan.campaigns.filter((c) => c.certificateId).length, actual: attaching });
 
   const { rows: oldHosts } = await tx.execute<{ n: number }>(sql`
     SELECT count(*)::int AS n FROM (

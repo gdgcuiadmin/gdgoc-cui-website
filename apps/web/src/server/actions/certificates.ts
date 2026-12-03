@@ -5,7 +5,7 @@ import { attendeesSchema, certificateFormSchema, templateUrl } from "@/lib/admin
 import { uuid } from "@/lib/admin/fields";
 import { ActionError, parse, revalidatePublic, runAction } from "../action-utils";
 import { db, type Db } from "../db/client";
-import { certificateAttendees, eventCertificates, events } from "../db/schema";
+import { campaigns, certificateAttendees, eventCertificates, events } from "../db/schema";
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 type Attendee = { name: string; email: string };
@@ -86,7 +86,11 @@ export async function replaceTemplate(certificateId: string, url: string) {
 
 export async function deleteCertificate(certificateId: string) {
   return runAction("editor", async () => {
-    const [row] = await db.delete(eventCertificates).where(eq(eventCertificates.id, parse(uuid, certificateId))).returning({ id: eventCertificates.id });
+    const id = parse(uuid, certificateId);
+    // The database refuses too; this names the campaign so the person knows what to do.
+    const [campaign] = await db.select({ name: campaigns.name }).from(campaigns).where(eq(campaigns.certificateId, id)).limit(1);
+    if (campaign) throw new ActionError(`The campaign “${campaign.name}” emails this certificate. Delete that campaign first.`);
+    const [row] = await db.delete(eventCertificates).where(eq(eventCertificates.id, id)).returning({ id: eventCertificates.id });
     if (!row) throw new ActionError("That certificate no longer exists.");
     revalidatePublic("/certificates");
     return undefined;

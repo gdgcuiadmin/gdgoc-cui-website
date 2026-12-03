@@ -45,6 +45,21 @@ export async function getCertificate(id: string) {
   return { ...certificate, attendees };
 }
 
+// Certificates with their attendees, for a campaign that emails everyone their certificate.
+export async function listCertificatesWithAttendees() {
+  const certificates = await db.query.eventCertificates.findMany({
+    columns: { id: true },
+    with: {
+      event: { columns: { title: true, date: true } },
+      attendees: { columns: { name: true, email: true }, orderBy: { name: "asc" } },
+    },
+  });
+  return certificates
+    .map(({ id, event, attendees }) => ({ id, eventTitle: event.title, eventDate: event.date, attendees }))
+    .sort((a, b) => b.eventDate.localeCompare(a.eventDate));
+}
+
 export type CertificateRow = Awaited<ReturnType<typeof listCertificates>>[number];
 export type CertificateCandidate = Awaited<ReturnType<typeof listCertificateCandidates>>[number];
+export type CertificateWithAttendees = Awaited<ReturnType<typeof listCertificatesWithAttendees>>[number];
 export type CertificateDetail = NonNullable<Awaited<ReturnType<typeof getCertificate>>>;

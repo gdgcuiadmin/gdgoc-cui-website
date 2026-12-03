@@ -2,7 +2,7 @@
 
 import { valibotResolver } from "@hookform/resolvers/valibot";
 import { DEFAULT_SENDER, MAX_RECIPIENTS, PLACEHOLDERS, renderContent } from "@gdgoc/mail";
-import { FlaskConical } from "lucide-react";
+import { FlaskConical, Paperclip } from "lucide-react";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -12,23 +12,45 @@ import FormSection from "@/components/admin/FormSection";
 import PeopleImport from "@/components/admin/PeopleImport";
 import { Button } from "@/components/admin/ui/button";
 import { Input } from "@/components/admin/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/admin/ui/select";
 import { Textarea } from "@/components/admin/ui/textarea";
 import { useActionSubmit } from "@/components/admin/use-action-form";
+import { cn } from "@/components/admin/utils";
 import { campaignFormSchema, type CampaignFormInput } from "@/lib/admin/campaign-schemas";
 import { createCampaign, sendTestEmail } from "@/server/actions/campaigns";
+import type { CertificateWithAttendees } from "@/server/queries/certificates";
 
 const DEFAULTS: CampaignFormInput = {
   name: "",
   sender: { name: DEFAULT_SENDER.name, email: DEFAULT_SENDER.email, replyTo: "" },
   content: { subject: "", text: "" },
+  certificateId: "",
   recipients: [],
 };
 
-export default function CampaignForm() {
+const SOURCES = { list: "A list of people", certificate: "Certificate attendees" } as const;
+type Source = keyof typeof SOURCES;
+
+export default function CampaignForm({ certificates }: { certificates: CertificateWithAttendees[] }) {
   const form = useForm({ resolver: valibotResolver(campaignFormSchema), defaultValues: DEFAULTS });
-  const { register, control, formState, watch, getValues, trigger } = form;
+  const { register, control, formState, watch, getValues, setValue, trigger } = form;
   const { errors } = formState;
   const [testing, setTesting] = useState(false);
+  const [source, setSource] = useState<Source>("list");
+  const certificate = certificates.find((c) => c.id === watch("certificateId"));
+
+  const changeSource = (next: Source) => {
+    setSource(next);
+    setValue("certificateId", "");
+    setValue("recipients", []);
+  };
+
+  // A certificate campaign goes to everyone on that certificate, each with their own copy attached.
+  const pickCertificate = (id: string) => {
+    const picked = certificates.find((c) => c.id === id);
+    setValue("certificateId", id);
+    setValue("recipients", picked?.attendees ?? [], { shouldValidate: formState.isSubmitted });
+  };
   const onSubmit = useActionSubmit(form, createCampaign, {
     success: "Campaign saved as a draft. Start sending when you're ready.",
     redirectTo: ({ id }) => `/admin/email/${id}`,
@@ -42,7 +64,12 @@ export default function CampaignForm() {
     if (!(await trigger(["sender", "content"]))) return;
     setTesting(true);
     const values = getValues();
-    const result = await sendTestEmail({ sender: values.sender, content: values.content, sampleName: values.recipients[0]?.name });
+    const result = await sendTestEmail({
+      sender: values.sender,
+      content: values.content,
+      certificateId: values.certificateId,
+      sampleName: values.recipients[0]?.name,
+    });
     setTesting(false);
     if (result.ok) toast.success(`Test sent to ${result.data.to}.`);
     else toast.error(result.error);
@@ -70,10 +97,54 @@ export default function CampaignForm() {
         </Field>
       </FormSection>
 
-      <FormSection title="Recipients" description={`Up to ${MAX_RECIPIENTS}. Upload a sheet with name and email columns, or paste one person per line.`}>
-        <Field label="Recipient list" error={errors.recipients?.message ?? errors.recipients?.root?.message}>
-          <Controller control={control} name="recipients" render={({ field }) => <PeopleImport allowPaste max={MAX_RECIPIENTS} onChange={field.onChange} invalid={Boolean(errors.recipients)} />} />
-        </Field>
+      <FormSection
+        title="Recipients"
+        description={
+          source === "certificate"
+            ? "Everyone on an event's certificate list, each with their certificate attached as a PDF: the same file the public certificates page downloads."
+            : `Up to ${MAX_RECIPIENTS}. Upload a sheet with name and email columns, or paste one person per line.`
+        }
+      >
+        {certificates.length > 0 && (
+          <div className="inline-flex rounded-md border p-0.5 text-sm" role="group" aria-label="Who to send to">
+            {(Object.keys(SOURCES) as Source[]).map((s) => (
+              <button
+                key={s}
+                type="button"
+                aria-pressed={source === s}
+                onClick={() => changeSource(s)}
+                className={cn("rounded-[5px] px-3 py-1 text-muted-foreground", source === s && "bg-secondary font-medium text-foreground")}
+              >
+                {SOURCES[s]}
+              </button>
+            ))}
+          </div>
+        )}
+        {source === "certificate" ? (
+          <Field label="Certificate" htmlFor="certificateId" error={errors.certificateId?.message ?? errors.recipients?.message ?? errors.recipients?.root?.message}>
+            <Select value={certificate?.id ?? ""} onValueChange={pickCertificate}>
+              <SelectTrigger id="certificateId" className="w-full" aria-invalid={Boolean(errors.recipients)}>
+                <SelectValue placeholder="Choose an event" />
+              </SelectTrigger>
+              <SelectContent>
+                {certificates.map((c) => (
+                  <SelectItem key={c.id} value={c.id}>
+                    {c.eventTitle} ({c.attendees.length} {c.attendees.length === 1 ? "attendee" : "attendees"})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {certificate && certificate.attendees.length > MAX_RECIPIENTS && (
+              <p className="text-sm text-destructive">
+                That&rsquo;s over the limit of {MAX_RECIPIENTS} people per campaign.
+              </p>
+            )}
+          </Field>
+        ) : (
+          <Field label="Recipient list" error={errors.recipients?.message ?? errors.recipients?.root?.message}>
+            <Controller control={control} name="recipients" render={({ field }) => <PeopleImport allowPaste max={MAX_RECIPIENTS} onChange={field.onChange} invalid={Boolean(errors.recipients)} />} />
+          </Field>
+        )}
       </FormSection>
 
       <FormSection title="Message" description={`Plain text. ${PLACEHOLDERS.map((p) => `{{${p}}}`).join(" and ")} are replaced for each person.`}>
@@ -88,6 +159,11 @@ export default function CampaignForm() {
             <p className="text-xs text-muted-foreground">As {first.email} will see it</p>
             <p className="mt-2 font-medium">{preview.subject || "(no subject)"}</p>
             <pre className="mt-2 font-sans whitespace-pre-wrap text-muted-foreground">{preview.text}</pre>
+            {certificate && (
+              <p className="mt-3 flex items-center gap-1.5 border-t pt-3 text-xs text-muted-foreground">
+                <Paperclip className="size-3.5" aria-hidden="true" /> Attached: {certificate.eventTitle} certificate for {first.name} (PDF)
+              </p>
+            )}
           </div>
         )}
         <div>

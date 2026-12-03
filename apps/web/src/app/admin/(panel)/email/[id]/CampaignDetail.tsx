@@ -200,6 +200,12 @@ export default function CampaignDetail({ campaign }: { campaign: Detail }) {
           )}
           <dt className="text-muted-foreground">Subject</dt>
           <dd>{campaign.subject}</dd>
+          {campaign.certificateTitle && (
+            <>
+              <dt className="text-muted-foreground">Attachment</dt>
+              <dd>{campaign.certificateTitle} certificate, made out to each recipient</dd>
+            </>
+          )}
         </dl>
         <pre className="mt-4 max-h-64 overflow-y-auto rounded-lg bg-muted/50 p-4 font-sans text-sm whitespace-pre-wrap">{campaign.body}</pre>
       </section>

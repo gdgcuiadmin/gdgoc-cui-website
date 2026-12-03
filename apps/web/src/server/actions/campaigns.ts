@@ -1,13 +1,15 @@
 "use server";
 
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { MAX_RECIPIENTS, type Attachment } from "@gdgoc/mail";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import * as v from "valibot";
 import { campaignFormSchema, testEmailSchema } from "@/lib/admin/campaign-schemas";
 import { uuid } from "@/lib/admin/fields";
 import { ActionError, parse, runAction } from "../action-utils";
 import { db } from "../db/client";
-import { campaignRecipients, campaigns } from "../db/schema";
+import { certificateAttachment, type CertificateSource } from "../certificate-pdf";
+import { campaignRecipients, campaigns, certificateAttendees, eventCertificates, events } from "../db/schema";
 import { getMailer } from "../mailer";
 
 function parseValibot<S extends v.GenericSchema>(schema: S, input: unknown): v.InferOutput<S> {
@@ -20,10 +22,46 @@ function parseValibot<S extends v.GenericSchema>(schema: S, input: unknown): v.I
 
 const errorMessage = (error: unknown) => (error instanceof Error ? error.message : String(error)).slice(0, 500);
 
+// The recipients of a certificate campaign are read here rather than taken from the browser, so they're
+// exactly the people the certificate lists.
+async function attendeesOf(certificateId: string) {
+  const attendees = await db
+    .select({ name: certificateAttendees.name, email: certificateAttendees.email })
+    .from(certificateAttendees)
+    .where(eq(certificateAttendees.certificateId, certificateId))
+    .orderBy(asc(certificateAttendees.name));
+  if (attendees.length === 0) throw new ActionError("That certificate has no attendees, or it no longer exists.");
+  if (attendees.length > MAX_RECIPIENTS) {
+    throw new ActionError(`That certificate has ${attendees.length} attendees. A campaign can have at most ${MAX_RECIPIENTS}, so send it as more than one.`);
+  }
+  return attendees;
+}
+
+async function certificateSource(certificateId: string): Promise<CertificateSource> {
+  const [source] = await db
+    .select({ templateUrl: eventCertificates.templateUrl, eventTitle: events.title })
+    .from(eventCertificates)
+    .innerJoin(events, eq(events.id, eventCertificates.eventId))
+    .where(eq(eventCertificates.id, certificateId))
+    .limit(1);
+  if (!source) throw new ActionError("That certificate no longer exists.");
+  return source;
+}
+
+async function buildAttachment(source: CertificateSource, name: string): Promise<Attachment> {
+  try {
+    return await certificateAttachment(source, name);
+  } catch (error) {
+    throw new ActionError(`The certificate couldn't be built: ${errorMessage(error)}`);
+  }
+}
+
 /** Saves the campaign and all its recipients in one transaction, as a draft. */
 export async function createCampaign(input: unknown) {
   return runAction("editor", async (session) => {
     const values = parseValibot(campaignFormSchema, input);
+    const certificateId = values.certificateId || null;
+    const recipients = certificateId ? await attendeesOf(certificateId) : values.recipients;
     const id = await db.transaction(async (tx) => {
       const [campaign] = await tx
         .insert(campaigns)
@@ -34,11 +72,12 @@ export async function createCampaign(input: unknown) {
           replyTo: values.sender.replyTo || null,
           subject: values.content.subject,
           body: values.content.text,
-          totalCount: values.recipients.length,
+          certificateId,
+          totalCount: recipients.length,
           createdBy: session.user.id,
         })
         .returning({ id: campaigns.id });
-      await tx.insert(campaignRecipients).values(values.recipients.map((r) => ({ campaignId: campaign!.id, email: r.email, name: r.name })));
+      await tx.insert(campaignRecipients).values(recipients.map((r) => ({ campaignId: campaign!.id, email: r.email, name: r.name })));
       return campaign!.id;
     });
     revalidatePath("/admin/email");
@@ -46,16 +85,21 @@ export async function createCampaign(input: unknown) {
   });
 }
 
-/** Sends the draft message to the signed-in person, with "[Test]" in the subject. */
+/**
+ * Sends the draft message to the signed-in person, with "[Test]" in the subject. It's written as if to
+ * the previewed recipient, and carries their certificate when the campaign attaches one.
+ */
 export async function sendTestEmail(input: unknown) {
   return runAction("editor", async (session) => {
-    const { sender, content, sampleName } = parseValibot(testEmailSchema, input);
+    const { sender, content, certificateId, sampleName } = parseValibot(testEmailSchema, input);
     const recipient = { name: sampleName?.trim() || session.user.name, email: session.user.email };
+    const attachment = certificateId ? await buildAttachment(await certificateSource(certificateId), recipient.name) : undefined;
     try {
       await getMailer().send({
         sender: { name: sender.name, email: sender.email, replyTo: sender.replyTo || undefined },
         content: { subject: `[Test] ${content.subject}`, text: content.text },
         recipient,
+        attachment,
       });
     } catch (error) {
       throw new ActionError(`The test didn't send: ${errorMessage(error)}`);
@@ -130,14 +174,17 @@ export async function sendNext(id: string) {
       return { done: true, reason: "finished" };
     }
 
-    // The mailer fills in {{name}} and {{email}} for this recipient.
+    // The mailer fills in {{name}} and {{email}} for this recipient; a certificate campaign attaches
+    // their certificate. Either failing marks this recipient failed, to retry later.
     let messageId: string | null = null;
     let failure: string | null = null;
     try {
+      const attachment = campaign.certificateId ? await buildAttachment(await certificateSource(campaign.certificateId), recipient.name) : undefined;
       messageId = await getMailer().send({
         sender: { name: campaign.senderName, email: campaign.senderEmail, replyTo: campaign.replyTo ?? undefined },
         content: { subject: campaign.subject, text: campaign.body },
         recipient,
+        attachment,
       });
     } catch (error) {
       failure = errorMessage(error);
