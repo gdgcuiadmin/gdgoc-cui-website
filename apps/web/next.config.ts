@@ -8,6 +8,10 @@ const nextConfig: NextConfig = {
     deviceSizes: DEVICE_SIZES,
     imageSizes: IMAGE_SIZES,
   },
+  // Campaign emails attach certificates built on the server, which reads this font from disk.
+  outputFileTracingIncludes: {
+    "/admin/email/**": ["./public/fonts/Poppins-Medium.ttf"],
+  },
   experimental: {
     // Needed for 404s now that the public site and /admin have separate root layouts.
     globalNotFound: true,
