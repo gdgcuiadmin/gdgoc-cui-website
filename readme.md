@@ -27,7 +27,7 @@ This repository contains the society's web presence: one Next.js app that serves
 | --- | --- |
 | `/` | Hero, about, events, gallery, resources and contact section |
 | `/team` | Lead profile plus the current team members |
-| `/contact` | Contact form (sends through EmailJS) and social links |
+| `/contact` | Contact form (emails the club inbox through Gmail SMTP) and social links |
 | `/certificates` | Attendees find themselves in an event's attendee list by email and download a generated PDF certificate |
 | `/hackathon` | Standalone page for the GDG COMSATS Hackathon 2026 |
 
@@ -57,7 +57,7 @@ Staff sign in with Google. Only emails on the allowlist get in: an admin adds pe
 | Database | Postgres (Neon in production, Docker locally) through Drizzle ORM |
 | Auth | Better Auth (Google in production, email and password locally), roles `admin` and `editor` |
 | Images | Vercel Blob for uploads, served through Next's image optimizer |
-| Email | EmailJS for the contact form; Gmail SMTP via Nodemailer (`src/lib/mail`, `src/server/smtp.ts`) for campaigns |
+| Email | Gmail SMTP via Nodemailer (`src/lib/mail`, `src/server/smtp.ts`) for the contact form and campaigns |
 | Certificates | `pdf-lib` for PDF generation, `xlsx` for attendee lists |
 | Hosting | Vercel, with Vercel Web Analytics on the public pages |
 | Tooling | pnpm, TypeScript |
