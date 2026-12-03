@@ -3,9 +3,10 @@ import { attachDatabasePool } from "@vercel/functions";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { relations } from "./relations";
+import { postgresUrl } from "./url";
 
 function createPool() {
-  const connectionString = process.env.DATABASE_URL;
+  const connectionString = postgresUrl(process.env.DATABASE_URL);
   // Not thrown here: `next build` imports this module even for routes that never query.
   if (!connectionString) {
     console.error("DATABASE_URL is not set. Copy apps/web/.env.example to apps/web/.env and start Postgres with `docker compose up -d --wait`.");
