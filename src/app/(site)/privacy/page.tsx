@@ -103,16 +103,13 @@ const SECTIONS: Section[] = [
         <p>We share information only with the services that help us run the site, and only as far as they need it to do that job:</p>
         <ul>
           <li>
-            <strong>EmailJS</strong> delivers contact form messages to our inbox and sends you an automatic confirmation.
-          </li>
-          <li>
             <strong>Vercel</strong> hosts the site, provides analytics and stores uploaded images.
           </li>
           <li>
             <strong>Our database provider</strong> stores certificate and event records.
           </li>
           <li>
-            <strong>Our email provider</strong> sends event and certificate emails.
+            <strong>Our email provider</strong> delivers contact form messages to our inbox, sends you an automatic confirmation, and sends event and certificate emails.
           </li>
           <li>
             <strong>Google</strong> signs organisers in to the admin area.
