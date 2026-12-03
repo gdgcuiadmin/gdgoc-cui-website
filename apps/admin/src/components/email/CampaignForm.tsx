@@ -54,6 +54,7 @@ const CampaignForm: React.FC<Props> = ({ onCancel, onCreated }) => {
   const [replyTo, setReplyTo] = useState("");
   const [source, setSource] = useState<Source>("file");
   const [certificateId, setCertificateId] = useState("");
+  const [previewEmail, setPreviewEmail] = useState("");
   const [fileName, setFileName] = useState("");
   const [pasted, setPasted] = useState("");
   const [fromFile, setFromFile] = useState<ParsedRecipients>(EMPTY);
@@ -74,7 +75,8 @@ const CampaignForm: React.FC<Props> = ({ onCancel, onCreated }) => {
       ? parseRecipientRows(certificate.attendees.map(({ name, email }) => ({ name, email })))
       : EMPTY;
   }, [source, fromFile, pasted, certificate]);
-  const first = parsed.recipients[0];
+  // The previewed recipient; falls back to the first when the pick is no longer in the list.
+  const sample = parsed.recipients.find((r) => r.email === previewEmail) ?? parsed.recipients[0];
 
   const input = {
     name,
@@ -113,10 +115,10 @@ const CampaignForm: React.FC<Props> = ({ onCancel, onCreated }) => {
 
     setErrors([]);
     setTesting(true);
-    const name = first?.name ?? "Test Recipient";
+    const name = sample?.name ?? "Test Recipient";
     let res: Awaited<ReturnType<typeof sendOne>>;
     try {
-      // The test carries the first recipient's certificate, so the real attachment can be checked.
+      // The test carries the previewed recipient's certificate, so any attendee's can be checked.
       const attachment = certificate
         ? await certificateAttachment(
             { eventTitle: certificate.event_title, templateBase64: certificate.template_base64 },
@@ -134,7 +136,7 @@ const CampaignForm: React.FC<Props> = ({ onCancel, onCreated }) => {
     }
     setTesting(false);
     if ("error" in res) toast.error(`Test failed: ${res.error}`);
-    else toast.success(`Test sent to ${me}`);
+    else toast.success(`Test sent to ${me} as ${name}`);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -158,7 +160,7 @@ const CampaignForm: React.FC<Props> = ({ onCancel, onCreated }) => {
     }
   };
 
-  const preview = first ? renderContent({ subject, text }, first) : null;
+  const preview = sample ? renderContent({ subject, text }, sample) : null;
 
   return (
     <form onSubmit={handleSubmit} className="max-w-3xl space-y-8">
@@ -281,12 +283,28 @@ const CampaignForm: React.FC<Props> = ({ onCancel, onCreated }) => {
         </Field>
         {preview && (
           <div className="rounded-lg bg-gray-50 border border-gray-200 p-4 text-sm">
-            <p className="text-xs text-gray-400 mb-2">Preview for {first.email}</p>
+            <div className="flex items-center gap-2 mb-3 text-xs text-gray-400">
+              <label htmlFor="preview-recipient" className="shrink-0">
+                Preview for
+              </label>
+              <select
+                id="preview-recipient"
+                className="min-w-0 border border-gray-300 rounded-md bg-white px-2 py-1 text-gray-700"
+                value={sample.email}
+                onChange={(e) => setPreviewEmail(e.target.value)}
+              >
+                {parsed.recipients.map((r) => (
+                  <option key={r.email} value={r.email}>
+                    {r.name} &lt;{r.email}&gt;
+                  </option>
+                ))}
+              </select>
+            </div>
             <p className="font-medium text-gray-900 mb-2">{preview.subject || "(no subject)"}</p>
             <pre className="whitespace-pre-wrap font-sans text-gray-700">{preview.text}</pre>
             {certificate && (
               <p className="text-xs text-gray-500 mt-3 pt-3 border-t border-gray-200">
-                Attached: {certificate.event_title} certificate for {first.name} (PDF)
+                Attached: {certificate.event_title} certificate for {sample.name} (PDF)
               </p>
             )}
           </div>
