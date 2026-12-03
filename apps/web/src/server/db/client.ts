@@ -8,7 +8,7 @@ function createPool() {
   const connectionString = process.env.DATABASE_URL;
   // Not thrown here: `next build` imports this module even for routes that never query.
   if (!connectionString) {
-    console.error("DATABASE_URL is not set. Copy apps/landing/.env.example to apps/landing/.env and start Postgres with `docker compose up -d --wait`.");
+    console.error("DATABASE_URL is not set. Copy apps/web/.env.example to apps/web/.env and start Postgres with `docker compose up -d --wait`.");
   }
   const pool = new Pool({ connectionString, max: 5, idleTimeoutMillis: 5_000 });
   // On Vercel Fluid compute, lets idle clients close before the function suspends.

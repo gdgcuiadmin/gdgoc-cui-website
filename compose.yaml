@@ -1,4 +1,4 @@
-# Local Postgres for apps/landing. Start it with `docker compose up -d --wait`.
+# Local Postgres for apps/web. Start it with `docker compose up -d --wait`.
 # Set POSTGRES_PORT if 5432 is already taken on your machine.
 services:
   db:

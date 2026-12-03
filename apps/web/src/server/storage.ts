@@ -1,7 +1,7 @@
 // Where uploaded images live. Server code and scripts only.
 //
 // With BLOB_READ_WRITE_TOKEN set (Vercel sets it when a Blob store is connected), files go to Vercel Blob.
-// Without it, they're written to apps/landing/.uploads (gitignored) and served by app/uploads/[...path],
+// Without it, they're written to apps/web/.uploads (gitignored) and served by app/uploads/[...path],
 // so the admin and the import work locally with no keys at all. Vercel's file system is read-only,
 // so there the token is required.
 import { randomUUID } from "node:crypto";

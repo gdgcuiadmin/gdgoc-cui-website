@@ -5,7 +5,7 @@ import { relations } from "../src/server/db/relations";
 
 export function connect() {
   const url = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL;
-  if (!url) throw new Error("Set DATABASE_URL first (apps/landing/.env or the shell).");
+  if (!url) throw new Error("Set DATABASE_URL first (apps/web/.env or the shell).");
   const pool = new Pool({ connectionString: url });
   return { db: drizzle({ client: pool, relations }), pool, url };
 }
