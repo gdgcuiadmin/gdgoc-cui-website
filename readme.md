@@ -17,9 +17,9 @@ COMSATS University Islamabad, Lahore Campus
 
 GDG on Campus at COMSATS University Islamabad, Lahore Campus is a student-run developer community affiliated with Google Developer Groups. We run workshops, tech talks and hackathons, and give students a place to learn Google technologies, build projects and meet other developers on campus.
 
-This repository contains the society's web presence: one Next.js app in `apps/web` that serves the **public website** (events, team, gallery, resources, contact, event certificates) and the **admin panel** at `/admin` the core team uses to publish all of that.
+This repository contains the society's web presence: one Next.js app that serves the **public website** (events, team, gallery, resources, contact, event certificates) and the **admin panel** at `/admin` the core team uses to publish all of that.
 
-## What's in `apps/web`
+## What's in the app
 
 ### Public pages
 
@@ -57,16 +57,17 @@ Staff sign in with Google. Only emails on the allowlist get in: an admin adds pe
 | Database | Postgres (Neon in production, Docker locally) through Drizzle ORM |
 | Auth | Better Auth (Google in production, email and password locally), roles `admin` and `editor` |
 | Images | Vercel Blob for uploads, served through Next's image optimizer |
-| Email | EmailJS for the contact form; Gmail SMTP via Nodemailer (`packages/mail`) for campaigns |
+| Email | EmailJS for the contact form; Gmail SMTP via Nodemailer (`src/lib/mail`, `src/server/smtp.ts`) for campaigns |
 | Certificates | `pdf-lib` for PDF generation, `xlsx` for attendee lists |
 | Hosting | Vercel, with Vercel Web Analytics on the public pages |
-| Tooling | pnpm workspaces, TypeScript |
+| Tooling | pnpm, TypeScript |
 
-Code layout inside `apps/web/src`:
+Code layout:
 
-- `app/(site)` public pages, `app/admin` the admin panel, `app/api` the auth and upload endpoints
-- `server/db/schema` tables, `server/queries` reads, `server/actions` admin writes (each checks the signed-in role)
-- `drizzle/` generated SQL migrations; `scripts/` one-off scripts (seed, import, accounts)
+- `src/app/(site)` public pages, `src/app/admin` the admin panel, `src/app/api` the auth and upload endpoints
+- `src/server/db/schema` tables, `src/server/queries` reads, `src/server/actions` admin writes (each checks the signed-in role)
+- `src/lib/mail` recipient parsing, templating and the campaign schemas; safe to import from the browser
+- `drizzle/` generated SQL migrations; `scripts/` one-off scripts (seed, import, accounts, mail)
 
 ## Local development
 
@@ -84,9 +85,8 @@ cd gdgoc-cui-website
 pnpm install
 
 docker compose up -d --wait              # Postgres on localhost:5432
-cp apps/web/.env.example apps/web/.env   # then set BETTER_AUTH_SECRET
+cp .env.example .env                     # then set BETTER_AUTH_SECRET
 
-cd apps/web
 pnpm db:migrate                          # create the tables
 pnpm db:seed                             # sample content and two dev accounts, local databases only
 pnpm dev                                 # http://localhost:3000, admin at /admin
@@ -94,7 +94,7 @@ pnpm dev                                 # http://localhost:3000, admin at /admi
 
 Instead of sample content you can load the real content from the old Firestore database with `pnpm db:import-firestore` (see [Importing from Firestore](#importing-from-firestore)).
 
-Without `BLOB_READ_WRITE_TOKEN`, uploaded images are written to `apps/web/.uploads` and served from `/uploads/...`. With the token set, uploads go to the Vercel Blob store like in production.
+Without `BLOB_READ_WRITE_TOKEN`, uploaded images are written to `.uploads` and served from `/uploads/...`. With the token set, uploads go to the Vercel Blob store like in production.
 
 ### Database changes
 
@@ -112,13 +112,13 @@ Commit the generated migration with the schema change. Vercel applies pending mi
 There is no automated test suite yet. Before opening a pull request:
 
 ```bash
-pnpm --filter web exec tsc --noEmit
-pnpm --filter web build
+pnpm typecheck
+pnpm build
 ```
 
 ## Environment variables
 
-`apps/web/.env.example` lists every variable with a comment. In short:
+`.env.example` lists every variable with a comment. In short:
 
 | Variable | Locally | On Vercel |
 | --- | --- | --- |
@@ -157,34 +157,33 @@ pnpm db:import-firestore             # imports into an empty database
 pnpm db:import-firestore --reset     # empties content first; staff accounts are kept
 ```
 
-Each run saves what it read to `apps/web/firestore.json` (gitignored; it holds attendee emails). `--from-snapshot firestore.json` reads that file instead of Firestore. Run the import with `BLOB_READ_WRITE_TOKEN` set when the target is production, so images land in the Blob store rather than in `.uploads`.
+Each run saves what it read to `firestore.json` (gitignored; it holds attendee emails). `--from-snapshot firestore.json` reads that file instead of Firestore. Run the import with `BLOB_READ_WRITE_TOKEN` set when the target is production, so images land in the Blob store rather than in `.uploads`.
 
 ## Email
 
 Campaigns are sent from the club's Gmail account over SMTP (port 465) with an [App Password](https://myaccount.google.com/apppasswords); the account needs 2-Step Verification. A regular Gmail account can send to about 500 recipients per rolling 24 hours, so a campaign is capped at 450.
 
-- `packages/mail` holds the shared core: recipient parsing, `{{name}}`/`{{email}}` templating and the Nodemailer sender.
+- `src/lib/mail` holds recipient parsing, `{{name}}`/`{{email}}` templating and the campaign schemas; `src/server/smtp.ts` is the Nodemailer sender.
 - The **Email** tab in the admin panel stores each campaign and its recipients in Postgres and sends one recipient per second while the tab is open. Progress is stored per recipient, so sending can be paused, resumed or retried.
 - A campaign can go to an event certificate's attendees instead of a list. Each email then carries that person's certificate as a PDF, built on the server while sending: the same file the public certificates page downloads.
-- From the terminal: `pnpm --filter @gdgoc/mail cli -- recipients.csv --subject "Hi {{name}}" --body body.txt` validates the list; add `--send` to send. Credentials go in `packages/mail/.env`.
+- From the terminal: `pnpm mail:send recipients.csv --subject "Hi {{name}}" --body body.txt` validates the list; add `--send` to send. Credentials are the `GMAIL_*` variables in `.env`.
 
 ## Deployment (Vercel + Neon)
 
-The app is one Vercel project with **Root Directory** `apps/web`. `apps/web/vercel.json` sets the install and build commands and the function region (`sin1`, Singapore, next to the Neon database). The build runs `pnpm db:migrate` before `next build`, so each deploy brings its database up to date.
+The app is one Vercel project, with **Root Directory** left at the repository root. `vercel.json` sets the install and build commands and the function region (`sin1`, Singapore, next to the Neon database). The build runs `pnpm db:migrate` before `next build`, so each deploy brings its database up to date.
 
 ### First-time setup
 
-1. **Create the project.** In Vercel, **Add New → Project**, import this repository and set **Root Directory** to `apps/web`. Leave the framework, build and install settings as detected; `vercel.json` overrides them. Don't deploy yet, or let the first deploy fail; it has no database.
+1. **Create the project.** In Vercel, **Add New → Project**, import this repository and leave **Root Directory** empty. Leave the framework, build and install settings as detected; `vercel.json` overrides them. Don't deploy yet, or let the first deploy fail; it has no database.
 2. **Add the database.** In the project, **Storage → Create Database → Neon**, region **Singapore (aws-ap-southeast-1)**. Connect it to the project for Production, Preview and Development, and turn on a database branch per preview deployment. The integration sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED`.
 3. **Add image storage.** **Storage → Create → Blob**, connect it to all environments. This sets `BLOB_READ_WRITE_TOKEN`.
 4. **Create the Google sign-in client.** In [Google Cloud Console](https://console.cloud.google.com/apis/credentials), **Create credentials → OAuth client ID**, type **Web application**. Add the authorized redirect URI `https://<production domain>/api/auth/callback/google`. If the consent screen asks, set it to **External** and publish it; the app only asks for name and email.
 5. **Add the remaining variables** under **Settings → Environment Variables**, for all environments: `BETTER_AUTH_SECRET` (`openssl rand -base64 32`, one value for all of them), `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, and `GMAIL_USER` and `GMAIL_APP_PASSWORD` if campaigns should send. Don't set `BETTER_AUTH_URL` or `APP_ENV`.
 6. **Turn on analytics.** Open **Analytics** in the project and click **Enable**. Until then the site's analytics script returns 404; nothing else breaks.
 7. **Deploy** (Deployments → Redeploy, or push to the connected branch). The build creates the tables in the production database.
-8. **Load content and the first admin** from your machine. Copy the production `DATABASE_URL`, `DATABASE_URL_UNPOOLED` and `BLOB_READ_WRITE_TOKEN` into `apps/web/.env.prod` (from the database's and the Blob store's page under **Storage**; `vercel env pull` only returns placeholders for these, because they're sensitive). Then, in a fresh terminal:
+8. **Load content and the first admin** from your machine. Copy the production `DATABASE_URL`, `DATABASE_URL_UNPOOLED` and `BLOB_READ_WRITE_TOKEN` into `.env.prod` (from the database's and the Blob store's page under **Storage**; `vercel env pull` only returns placeholders for these, because they're sensitive). Then, in a fresh terminal:
 
    ```bash
-   cd apps/web
    pnpm exec tsx --env-file=.env --env-file=.env.prod scripts/import-firestore.ts --dry-run
    pnpm exec tsx --env-file=.env --env-file=.env.prod scripts/import-firestore.ts
    pnpm exec tsx --env-file=.env --env-file=.env.prod scripts/allowlist-add.ts you@gmail.com admin
