@@ -1,0 +1,2 @@
+ALTER TABLE "campaigns" ADD COLUMN "certificate_id" uuid;--> statement-breakpoint
+ALTER TABLE "campaigns" ADD CONSTRAINT "campaigns_certificate_id_event_certificates_id_fkey" FOREIGN KEY ("certificate_id") REFERENCES "event_certificates"("id") ON DELETE RESTRICT;

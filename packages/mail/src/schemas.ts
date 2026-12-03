@@ -54,7 +54,7 @@ export const CampaignInputSchema = v.object({
   ),
 });
 
-// Vercel rejects request bodies over 4.5 MB; base64 adds a third on top of the file.
+// Keeps a send small enough for any request body limit (Vercel functions take 4.5 MB); base64 adds a third.
 export const MAX_ATTACHMENT_BASE64_LENGTH = 4_000_000;
 
 export const AttachmentSchema = v.object({

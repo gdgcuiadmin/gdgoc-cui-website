@@ -1,0 +1,22 @@
+# Local Postgres for apps/web. Start it with `docker compose up -d --wait`.
+# Set POSTGRES_PORT if 5432 is already taken on your machine.
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: gdgoc
+      POSTGRES_PASSWORD: gdgoc
+      POSTGRES_DB: gdgoc
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # Postgres 18 keeps its data in a versioned folder under /var/lib/postgresql.
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gdgoc -d gdgoc"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  pgdata:
