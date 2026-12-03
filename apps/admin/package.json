@@ -10,6 +10,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@gdgoc/certificates": "workspace:*",
     "@gdgoc/mail": "workspace:*",
     "@tanstack/react-query": "^5.83.0",
     "jose": "^6.2.18",

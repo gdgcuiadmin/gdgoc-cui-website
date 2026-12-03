@@ -108,6 +108,12 @@ const CampaignDetail: React.FC<Props> = ({ id, onBack }) => {
           )}
           <dt className="text-gray-400">Subject</dt>
           <dd className="text-gray-700">{campaign.content.subject}</dd>
+          {campaign.certificate && (
+            <>
+              <dt className="text-gray-400">Attachment</dt>
+              <dd className="text-gray-700">{campaign.certificate.event_title} certificate, per recipient</dd>
+            </>
+          )}
         </dl>
         <pre className="whitespace-pre-wrap font-sans text-sm text-gray-700 bg-gray-50 rounded-lg p-4 max-h-60 overflow-y-auto">
           {campaign.content.text}

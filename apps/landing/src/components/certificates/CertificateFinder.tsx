@@ -17,8 +17,6 @@ const lookupSchema = z.object({
 type LookupValues = z.infer<typeof lookupSchema>;
 type Result = { kind: "none" } | { kind: "found"; match: CertificateMatch } | { kind: "missing" } | { kind: "error" };
 
-const fileName = (name: string) => `certificate-${name.trim().replace(/\s+/g, "-").toLowerCase()}.pdf`;
-
 function EmailUs() {
   return (
     <a className="link-underline" href={`mailto:${LINKS.email}`}>
@@ -53,12 +51,12 @@ export default function CertificateFinder({ events }: { events: CertificateEvent
     setBuildFailed(false);
     try {
       // The PDF library is large, so it loads only when someone actually downloads.
-      const { buildCertificatePdf } = await import("@/lib/certificate-pdf");
-      const blob = await buildCertificatePdf(result.match.templateBase64, result.match.name, result.match.eventTitle);
-      const url = URL.createObjectURL(blob);
+      const { buildCertificatePdf, certificateFileName } = await import("@gdgoc/certificates");
+      const bytes = await buildCertificatePdf(result.match.templateBase64, result.match.name, result.match.eventTitle);
+      const url = URL.createObjectURL(new Blob([bytes.slice().buffer], { type: "application/pdf" }));
       const link = document.createElement("a");
       link.href = url;
-      link.download = fileName(result.match.name);
+      link.download = certificateFileName(result.match.name);
       link.click();
       URL.revokeObjectURL(url);
     } catch (error) {

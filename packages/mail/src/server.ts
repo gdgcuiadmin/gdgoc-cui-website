@@ -36,7 +36,7 @@ export function createMailer(credentials: GmailCredentials) {
   return {
     verify: () => transport.verify(),
 
-    async send({ sender, content, recipient }: SendRequest): Promise<string> {
+    async send({ sender, content, recipient, attachment }: SendRequest): Promise<string> {
       const rendered = renderContent(content, recipient);
       const info = await transport.sendMail({
         from: { name: sender.name, address: sender.email },
@@ -44,6 +44,14 @@ export function createMailer(credentials: GmailCredentials) {
         to: { name: recipient.name, address: recipient.email },
         subject: rendered.subject,
         text: rendered.text,
+        attachments: attachment && [
+          {
+            filename: attachment.filename,
+            contentType: attachment.contentType,
+            content: attachment.contentBase64,
+            encoding: "base64",
+          },
+        ],
       });
       return info.messageId;
     },

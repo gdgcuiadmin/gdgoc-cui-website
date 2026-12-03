@@ -7,23 +7,35 @@ const BUILD_CITY_MIN_SIZE_PT = 44;
 const NAME_MAX_WIDTH_RATIO = 0.75;
 const NAME_GREY = 0.12;
 const NAME_BUILD_CITY_BLUE = rgb(26 / 255, 115 / 255, 232 / 255);
-const BUILD_CITY_FONT_URL = "/fonts/Poppins-Medium.ttf";
+// Bundlers (Vite, Next) emit the font as a static asset and rewrite this to its URL.
+const BUILD_CITY_FONT_URL = new URL("../fonts/Poppins-Medium.ttf", import.meta.url);
 const isBuildCityHackathon = (eventTitle?: string) => /build\s*city/i.test(eventTitle ?? "");
 
 const isPng = (bytes: Uint8Array) => bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
 
+let buildCityFont: Promise<ArrayBuffer> | undefined;
+
+// Fetched once per page; a failed fetch is retried on the next certificate.
+function loadBuildCityFont() {
+  buildCityFont ??= fetch(BUILD_CITY_FONT_URL).then((response) => {
+    if (!response.ok) throw new Error(`Failed to load certificate font (${response.status})`);
+    return response.arrayBuffer();
+  });
+  buildCityFont.catch(() => (buildCityFont = undefined));
+  return buildCityFont;
+}
+
 async function embedBuildCityFont(pdf: PDFDocument) {
   const { default: fontkit } = await import("@pdf-lib/fontkit");
   pdf.registerFontkit(fontkit);
-  const response = await fetch(BUILD_CITY_FONT_URL);
-  if (!response.ok) {
-    throw new Error(`Failed to load certificate font (${response.status})`);
-  }
-  return pdf.embedFont(await response.arrayBuffer());
+  return pdf.embedFont(await loadBuildCityFont());
 }
 
+export const certificateFileName = (name: string) =>
+  `certificate-${name.trim().replace(/\s+/g, "-").toLowerCase()}.pdf`;
+
 // Puts the attendee's name across the middle of the event's certificate image.
-export async function buildCertificatePdf(templateBase64: string, name: string, eventTitle?: string): Promise<Blob> {
+export async function buildCertificatePdf(templateBase64: string, name: string, eventTitle?: string): Promise<Uint8Array> {
   const base64 = templateBase64.includes(",") ? (templateBase64.split(",")[1] ?? "") : templateBase64;
   const templateBytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
 
@@ -49,6 +61,5 @@ export async function buildCertificatePdf(templateBase64: string, name: string, 
     color: buildCity ? NAME_BUILD_CITY_BLUE : rgb(NAME_GREY, NAME_GREY, NAME_GREY),
   });
 
-  const bytes = await pdf.save();
-  return new Blob([bytes.slice().buffer], { type: "application/pdf" });
+  return pdf.save();
 }
