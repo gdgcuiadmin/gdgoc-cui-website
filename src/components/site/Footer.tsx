@@ -62,6 +62,10 @@ export default function Footer() {
             Terms
           </TransitionLink>
           {" · "}
+          <TransitionLink href="/privacy" className="link-underline">
+            Privacy
+          </TransitionLink>
+          {" · "}
           Site by{" "}
           <a className="link-underline" href={LINKS.credit} target="_blank" rel="noreferrer">
             Waqar Ahmad
