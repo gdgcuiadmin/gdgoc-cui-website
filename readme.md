@@ -141,7 +141,7 @@ pnpm user:add someone@example.com admin
 
 This creates the account, or gives an existing one a new password, and prints a generated password once. Pass it on privately. Running it again for the same email resets the password and signs that person out everywhere, which is also how to recover a lost password.
 
-To run it against production, put the production `DATABASE_URL` in your shell or `.env` first (`vercel env pull` writes it for you, see below).
+To run it against production, see step 6 of [First-time setup](#first-time-setup).
 
 ## Importing from Firestore
 
@@ -174,17 +174,17 @@ The app is one Vercel project with **Root Directory** `apps/web`. `apps/web/verc
 3. **Add image storage.** **Storage → Create → Blob**, connect it to all environments. This sets `BLOB_READ_WRITE_TOKEN`.
 4. **Add the remaining variables** under **Settings → Environment Variables**, for all environments: `BETTER_AUTH_SECRET` (`openssl rand -base64 32`), and `GMAIL_USER` and `GMAIL_APP_PASSWORD` if campaigns should send. Don't set `BETTER_AUTH_URL`.
 5. **Deploy** (Deployments → Redeploy, or push to the connected branch). The build creates the tables in the production database.
-6. **Load content and the first admin** from your machine:
+6. **Load content and the first admin** from your machine. Copy the production `DATABASE_URL`, `DATABASE_URL_UNPOOLED` and `BLOB_READ_WRITE_TOKEN` into `apps/web/.env.production.local` (from the database's and the Blob store's page under **Storage**; `vercel env pull` only returns placeholders for these, because they're sensitive). Then, in a fresh terminal:
 
    ```bash
    cd apps/web
-   vercel link                                   # pick the project
-   vercel env pull .env.production.local --environment=production
-   set -a; source .env.production.local; set +a  # production DATABASE_URL and Blob token in this shell
-   pnpm db:import-firestore --dry-run
-   pnpm db:import-firestore
-   pnpm user:add you@example.com admin "Your Name"
+   P="pnpm exec tsx --env-file=.env --env-file=.env.production.local"   # the second file wins
+   $P scripts/import-firestore.ts --dry-run
+   $P scripts/import-firestore.ts
+   $P scripts/user-add.ts you@example.com admin "Your Name"
    ```
+
+   Variables already set in your shell override both files, so don't `source` env files into it first.
 
    Then sign in at `/admin` on the production URL.
 
