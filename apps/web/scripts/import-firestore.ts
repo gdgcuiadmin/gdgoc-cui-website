@@ -15,7 +15,7 @@ import { RESOURCE_ICONS } from "../src/lib/admin/content-schemas";
 import { EXTENSIONS as EXTENSIONS_BY_TYPE, uploadProblem, type UploadTarget } from "../src/lib/uploads";
 import * as schema from "../src/server/db/schema";
 import { storeImage } from "../src/server/storage";
-import { connect } from "./db";
+import { connect, describeError } from "./db";
 
 const USAGE = `Usage: pnpm db:import-firestore [--dry-run] [--from-snapshot <file>] [--reset]
   --dry-run               images are checked but not stored, and the load is rolled back after the checks run
@@ -752,6 +752,6 @@ async function main() {
 }
 
 main().catch((error) => {
-  console.error(error instanceof Error ? error.message : error);
+  console.error(describeError(error));
   process.exitCode = 1;
 });

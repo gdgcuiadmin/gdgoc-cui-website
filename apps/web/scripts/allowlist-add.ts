@@ -3,7 +3,7 @@
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { allowlist, user } from "../src/server/db/schema";
-import { connect } from "./db";
+import { connect, describeError } from "./db";
 
 const args = z
   .tuple([z.email().transform((e) => e.trim().toLowerCase()), z.enum(["admin", "editor"]).default("editor")])
@@ -27,6 +27,6 @@ async function main([email, role]: [string, "admin" | "editor"]) {
 }
 
 main(args.data).catch((error: unknown) => {
-  console.error(error instanceof Error ? error.message : error);
+  console.error(describeError(error));
   process.exit(1);
 });

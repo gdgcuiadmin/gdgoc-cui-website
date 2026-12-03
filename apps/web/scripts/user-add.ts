@@ -6,7 +6,7 @@ import { hashPassword } from "better-auth/crypto";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { account, allowlist, session, user } from "../src/server/db/schema";
-import { connect } from "./db";
+import { connect, describeError } from "./db";
 
 const args = z
   .tuple([
@@ -60,6 +60,6 @@ async function main([email, role, name]: [string, "admin" | "editor", string?]) 
 }
 
 main(args.data).catch((error: unknown) => {
-  console.error(error instanceof Error ? error.message : error);
+  console.error(describeError(error));
   process.exit(1);
 });

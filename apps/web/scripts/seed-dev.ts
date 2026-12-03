@@ -7,7 +7,7 @@ import sharp from "sharp";
 import type { UploadTarget } from "../src/lib/uploads";
 import * as schema from "../src/server/db/schema";
 import { storeImage } from "../src/server/storage";
-import { connect, isLocalUrl } from "./db";
+import { connect, isLocalUrl, describeError } from "./db";
 
 const DEV_PASSWORD = "dev-password";
 const STAFF = [
@@ -171,6 +171,6 @@ async function seed(db: ReturnType<typeof connect>["db"], reset: boolean) {
 }
 
 main().catch((error: unknown) => {
-  console.error(error instanceof Error ? error.message : error);
+  console.error(describeError(error));
   process.exit(1);
 });
