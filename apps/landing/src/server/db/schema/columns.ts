@@ -14,3 +14,7 @@ export const updatedAt = () =>
 // Rejects anything that isn't an http(s) link; NULL passes.
 export const httpUrlCheck = (name: string, column: AnyPgColumn): ReturnType<typeof check> =>
   check(name, sql`${column} ~ '^https?://'` as SQL);
+
+// Images may also be a local upload path (development without a Blob store); NULL passes.
+export const imageSrcCheck = (name: string, column: AnyPgColumn): ReturnType<typeof check> =>
+  check(name, sql`${column} ~ '^(https?://|/uploads/)'` as SQL);

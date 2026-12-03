@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import gsap from "gsap";
 import { GOOGLE_HEX } from "@/components/gate/gate-shape";
 import { ArrowOutIcon, CloseIcon } from "@/components/ui/Icons";
-import { sizedImage } from "@/lib/cloudinary";
+import { sizedImage } from "@/lib/images";
 import type { SiteEvent } from "@/lib/content";
 import { formatEventDate } from "@/lib/dates";
 

@@ -1,0 +1,113 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ebb32710-d0c2-4c37-afa5-cbe928986134",
+  "prevIds": [
+    "e4f02822-30dd-4ed6-b5cd-3509f044263d"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "event_certificates"
+      ],
+      "writes": [
+        "s|ck|public.event_certificates.event_certificates_template_url_check"
+      ],
+      "reads": [
+        "n|tbl|public.event_certificates",
+        "n|sch|public",
+        "n|col|public.event_certificates.template_url",
+        "e|col|public.event_certificates.template_url"
+      ],
+      "sqlHash": "20b2e7b3c5cec9f0"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "events"
+      ],
+      "writes": [
+        "s|ck|public.events.events_image_url_check"
+      ],
+      "reads": [
+        "n|tbl|public.events",
+        "n|sch|public",
+        "n|col|public.events.image_url",
+        "e|col|public.events.image_url"
+      ],
+      "sqlHash": "cb00b8fa43115196"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "gallery_images"
+      ],
+      "writes": [
+        "s|ck|public.gallery_images.gallery_images_image_url_check"
+      ],
+      "reads": [
+        "n|tbl|public.gallery_images",
+        "n|sch|public",
+        "n|col|public.gallery_images.image_url",
+        "e|col|public.gallery_images.image_url"
+      ],
+      "sqlHash": "628e595820b581a2"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "team_members"
+      ],
+      "writes": [
+        "s|ck|public.team_members.team_members_image_url_check"
+      ],
+      "reads": [
+        "n|tbl|public.team_members",
+        "n|sch|public",
+        "n|col|public.team_members.image_url",
+        "e|col|public.team_members.image_url"
+      ],
+      "sqlHash": "50a20bd20f960337"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"event_certificates\",\"event_certificates_template_url_check\"]",
+      "set": {
+        "value": "\"template_url\" ~ '^(https?://|/uploads/)'"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"events\",\"events_image_url_check\"]",
+      "set": {
+        "value": "\"image_url\" ~ '^(https?://|/uploads/)'"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"gallery_images\",\"gallery_images_image_url_check\"]",
+      "set": {
+        "value": "\"image_url\" ~ '^(https?://|/uploads/)'"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"team_members\",\"team_members_image_url_check\"]",
+      "set": {
+        "value": "\"image_url\" ~ '^(https?://|/uploads/)'"
+      }
+    }
+  ]
+}

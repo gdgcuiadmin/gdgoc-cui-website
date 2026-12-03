@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { boolean, date, index, integer, pgEnum, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
-import { createdAt, httpUrlCheck, id, updatedAt } from "./columns";
+import { createdAt, httpUrlCheck, id, imageSrcCheck, updatedAt } from "./columns";
 
 export const eventStatus = pgEnum("event_status", ["upcoming", "completed", "cancelled"]);
 export const eventColor = pgEnum("event_color", ["blue", "red", "yellow", "green"]);
@@ -24,7 +24,7 @@ export const events = pgTable(
   },
   (t) => [
     index("events_status_date_idx").on(t.status, t.date),
-    httpUrlCheck("events_image_url_check", t.imageUrl),
+    imageSrcCheck("events_image_url_check", t.imageUrl),
     httpUrlCheck("events_registration_url_check", t.registrationUrl),
   ],
 );
@@ -52,7 +52,7 @@ export const teamMembers = pgTable(
     // At most one row can be the lead.
     uniqueIndex("team_members_one_lead_idx").on(t.isLead).where(sql`${t.isLead}`),
     index("team_members_active_order_idx").on(t.active, t.orderIndex),
-    httpUrlCheck("team_members_image_url_check", t.imageUrl),
+    imageSrcCheck("team_members_image_url_check", t.imageUrl),
     httpUrlCheck("team_members_linkedin_url_check", t.linkedinUrl),
     httpUrlCheck("team_members_github_url_check", t.githubUrl),
     httpUrlCheck("team_members_twitter_url_check", t.twitterUrl),
@@ -72,7 +72,7 @@ export const galleryImages = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index("gallery_images_order_idx").on(t.orderIndex), httpUrlCheck("gallery_images_image_url_check", t.imageUrl)],
+  (t) => [index("gallery_images_order_idx").on(t.orderIndex), imageSrcCheck("gallery_images_image_url_check", t.imageUrl)],
 );
 
 export const resources = pgTable(

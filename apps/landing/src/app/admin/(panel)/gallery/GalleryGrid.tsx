@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import RowActions from "@/components/admin/RowActions";
 import { Input } from "@/components/admin/ui/input";
-import { sizedImage } from "@/lib/cloudinary";
+import { sizedImage } from "@/lib/images";
 import { deletePhoto } from "@/server/actions/content";
 import type { PhotoRow } from "@/server/queries/content";
 
@@ -40,7 +40,7 @@ export default function GalleryGrid({ photos }: { photos: PhotoRow[] }) {
                 label={photo.title || "photo"}
                 editHref={`/admin/gallery/${photo.id}`}
                 deleteTitle="Delete this photo?"
-                deleteDescription={<p>It&rsquo;s removed from the site. The file stays in Cloudinary.</p>}
+                deleteDescription={<p>It&rsquo;s removed from the site. The image file itself is kept.</p>}
                 onDelete={() => deletePhoto(photo.id)}
               />
             </div>

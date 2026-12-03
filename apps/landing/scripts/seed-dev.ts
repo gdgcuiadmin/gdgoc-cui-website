@@ -3,7 +3,10 @@
 // Refuses to run against anything but localhost, so it can't touch Neon.
 import { hashPassword } from "better-auth/crypto";
 import { sql } from "drizzle-orm";
+import sharp from "sharp";
+import type { UploadTarget } from "../src/lib/uploads";
 import * as schema from "../src/server/db/schema";
+import { storeImage } from "../src/server/storage";
 import { connect, isLocalUrl } from "./db";
 
 const DEV_PASSWORD = "dev-password";
@@ -12,8 +15,28 @@ const STAFF = [
   { email: "dev-editor@example.com", name: "Dev Editor", role: "editor" },
 ] as const;
 
-// Cloudinary's public demo account, so sizedImage() transforms work locally.
-const demoImage = (name: string) => `https://res.cloudinary.com/demo/image/upload/${name}`;
+// Plain colour blocks stand in for photos. They're stored like real uploads, always in the local
+// .uploads/ folder (never Vercel Blob), so the admin and the image optimizer behave as they will live.
+async function placeholder(target: UploadTarget, background: string, width: number, height: number) {
+  const png = await sharp({ create: { width, height, channels: 3, background } }).png().toBuffer();
+  return storeImage(new Blob([new Uint8Array(png)], { type: "image/png" }), target);
+}
+
+async function placeholders() {
+  delete process.env.BLOB_READ_WRITE_TOKEN;
+  return {
+    workshop: await placeholder("events", "#4285f4", 1200, 900),
+    buildNight: await placeholder("events", "#ea4335", 1200, 900),
+    lead: await placeholder("team", "#fbbc04", 800, 1000),
+    member: await placeholder("team", "#34a853", 640, 640),
+    photos: [
+      await placeholder("gallery", "#4285f4", 1600, 1200),
+      await placeholder("gallery", "#34a853", 1600, 1067),
+      await placeholder("gallery", "#fbbc04", 1200, 1600),
+    ],
+    template: await placeholder("certificates", "#f3efe6", 2000, 1414),
+  };
+}
 
 const isoDay = (offsetDays: number) => {
   const d = new Date();
@@ -38,6 +61,7 @@ async function seed(db: ReturnType<typeof connect>["db"], reset: boolean) {
     throw new Error("The database already has content. Run with --reset to wipe it and seed again.");
   }
 
+  const images = await placeholders();
   await db.transaction(async (tx) => {
     if (reset) {
       await tx.execute(sql`TRUNCATE ${schema.campaignRecipients}, ${schema.campaigns}, ${schema.certificateAttendees}, ${schema.eventCertificates},
@@ -67,7 +91,7 @@ async function seed(db: ReturnType<typeof connect>["db"], reset: boolean) {
           status: "completed",
           color: "blue",
           tags: ["Flutter", "Mobile"],
-          imageUrl: demoImage("cld-sample.jpg"),
+          imageUrl: images.workshop,
         },
         {
           title: "Cloud Study Jam",
@@ -88,7 +112,7 @@ async function seed(db: ReturnType<typeof connect>["db"], reset: boolean) {
           status: "upcoming",
           color: "red",
           tags: ["Hackathon", "Teams"],
-          imageUrl: demoImage("cld-sample-2.jpg"),
+          imageUrl: images.buildNight,
           registrationUrl: "https://example.com/register",
         },
         {
@@ -109,20 +133,20 @@ async function seed(db: ReturnType<typeof connect>["db"], reset: boolean) {
         name: "Ayesha Khan",
         position: "Organizer (Lead)",
         bio: "Ayesha leads the chapter and runs the build nights.\n\nShe wants every student to leave an event with something they made.",
-        imageUrl: demoImage("cld-sample-3.jpg"),
+        imageUrl: images.lead,
         linkedinUrl: "https://www.linkedin.com/",
         isLead: true,
       },
       { name: "Bilal Ahmed", position: "Tech Lead", department: "Computer Science", orderIndex: 1, githubUrl: "https://github.com/" },
-      { name: "Sara Malik", position: "Design Lead", department: "Software Engineering", orderIndex: 2, imageUrl: demoImage("cld-sample-4.jpg") },
+      { name: "Sara Malik", position: "Design Lead", department: "Software Engineering", orderIndex: 2, imageUrl: images.member },
       { name: "Hamza Iqbal", position: "Events Lead", department: "Electrical Engineering", orderIndex: 3, email: "hamza@example.com" },
       { name: "Former Member", position: "Alumni", orderIndex: 4, active: false },
     ]);
 
     await tx.insert(schema.galleryImages).values([
-      { title: "Workshop day", altText: "Students working on laptops", imageUrl: demoImage("cld-sample.jpg"), eventId: workshop!.id, orderIndex: 0 },
-      { title: "Build night", altText: "Teams around a table", imageUrl: demoImage("cld-sample-2.jpg"), eventId: hackathon!.id, orderIndex: 1 },
-      { title: "On campus", altText: "A view of campus", imageUrl: demoImage("cld-sample-5.jpg"), orderIndex: 2 },
+      { title: "Workshop day", altText: "Students working on laptops", imageUrl: images.photos[0]!, eventId: workshop!.id, orderIndex: 0 },
+      { title: "Build night", altText: "Teams around a table", imageUrl: images.photos[1]!, eventId: hackathon!.id, orderIndex: 1 },
+      { title: "On campus", altText: "A view of campus", imageUrl: images.photos[2]!, orderIndex: 2 },
     ]);
 
     await tx.insert(schema.resources).values([
@@ -133,7 +157,7 @@ async function seed(db: ReturnType<typeof connect>["db"], reset: boolean) {
 
     const [certificate] = await tx
       .insert(schema.eventCertificates)
-      .values({ eventId: workshop!.id, templateUrl: demoImage("sample.jpg") })
+      .values({ eventId: workshop!.id, templateUrl: images.template })
       .returning({ id: schema.eventCertificates.id });
     await tx.insert(schema.certificateAttendees).values([
       { certificateId: certificate!.id, name: "Test Attendee", email: "attendee@example.com" },

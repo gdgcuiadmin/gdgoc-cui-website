@@ -1,22 +1,24 @@
 // One-off move of the Firestore content into Postgres.
 //
 // 1. Export: reads every collection into firestore.json (gitignored; it holds personal data and is kept as the archive).
-// 2. Transform: new ids, cleaned values, certificate templates and Firebase Storage images moved to Cloudinary.
+// 2. Transform: new ids, cleaned values; certificate templates, the lead photo and every image still on
+//    Cloudinary or Firebase Storage are copied into this site's storage (Vercel Blob, or .uploads/ locally).
 // 3. Load and verify in one transaction, which commits only when every check passes.
 //
-// Newsletter subscribers are archived in firestore.json but never loaded.
 // The report (firestore-import-report.json) names documents by their Firestore id and holds no emails.
 import { randomUUID } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { sql } from "drizzle-orm";
+import sharp from "sharp";
 import { RESOURCE_ICONS } from "../src/lib/admin/content-schemas";
-import { uploadImage, type UploadTarget } from "../src/server/cloudinary";
+import { EXTENSIONS as EXTENSIONS_BY_TYPE, uploadProblem, type UploadTarget } from "../src/lib/uploads";
 import * as schema from "../src/server/db/schema";
+import { storeImage } from "../src/server/storage";
 import { connect } from "./db";
 
 const USAGE = `Usage: pnpm db:import-firestore [--dry-run] [--from-snapshot <file>] [--reset]
-  --dry-run               no uploads, and the load is rolled back after the checks run
+  --dry-run               images are checked but not stored, and the load is rolled back after the checks run
   --from-snapshot <file>  read an earlier firestore.json instead of Firestore
   --reset                 empty the content, certificate and campaign tables first (staff and sign-ins are kept)`;
 
@@ -55,11 +57,10 @@ interface Snapshot {
     resources: Doc[];
     event_certificates: Doc[];
     campaigns: CampaignDoc[];
-    newsletter_subscribers: Doc[];
   };
 }
 
-const COLLECTIONS = ["events", "team_members", "gallery_images", "resources", "event_certificates", "newsletter_subscribers"] as const;
+const COLLECTIONS = ["events", "team_members", "gallery_images", "resources", "event_certificates"] as const;
 
 // Firestore Timestamps become ISO strings and byte fields base64, so the archive is plain JSON.
 function toPlain(value: unknown): unknown {
@@ -83,7 +84,7 @@ async function exportFirestore(): Promise<Snapshot> {
   const read = async (collectionPath: string): Promise<Doc[]> =>
     (await firestore.collection(collectionPath).get()).docs.map((d) => ({ id: d.id, data: toPlain(d.data()) as Data }));
 
-  const [events, teamMembers, galleryImages, resources, certificates, subscribers, campaignDocs] = await Promise.all([
+  const [events, teamMembers, galleryImages, resources, certificates, campaignDocs] = await Promise.all([
     ...COLLECTIONS.map(read),
     read("campaigns"),
   ]);
@@ -99,7 +100,6 @@ async function exportFirestore(): Promise<Snapshot> {
       resources: resources!,
       event_certificates: certificates!,
       campaigns,
-      newsletter_subscribers: subscribers!,
     },
   };
 }
@@ -117,7 +117,6 @@ async function readSnapshot(file: string): Promise<Snapshot> {
       resources: docs(c.resources),
       event_certificates: docs(c.event_certificates),
       campaigns: docs(c.campaigns).map((d) => ({ ...d, recipients: docs((d as CampaignDoc).recipients) })),
-      newsletter_subscribers: docs(c.newsletter_subscribers),
     },
   };
 }
@@ -141,8 +140,10 @@ const int = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? Math.
 const isHttpUrl = (v: string) => /^https?:\/\/\S+$/.test(v);
 const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 const isRealDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().startsWith(v);
-const isFirebaseStorage = (v: string) => /firebasestorage|appspot\.com/i.test(v);
-const FIREBASE_STORAGE_SQL = "firebasestorage|appspot\\.com";
+// Images still hosted by the old services. The import copies them, so the site no longer depends on either.
+const OLD_IMAGE_HOST = /firebasestorage|appspot\.com|res\.cloudinary\.com/i;
+const OLD_IMAGE_HOST_SQL = "firebasestorage|appspot\\.com|res\\.cloudinary\\.com";
+const oldHostName = (url: string) => (/cloudinary/i.test(url) ? "Cloudinary" : "Firebase Storage");
 
 function time(v: unknown): Date | undefined {
   const s = str(v);
@@ -178,60 +179,75 @@ function renumber<T extends { orderIndex?: number }>(rows: T[], group: (row: T) 
 }
 
 // ---------------------------------------------------------------------------
-// Uploads
+// Images
 
-class Uploader {
-  uploads = 0;
+class ImageStore {
+  stored = 0;
   private cache = new Map<string, Promise<string>>();
 
   constructor(private readonly dryRun: boolean) {}
 
-  /** Uploads once per key. A dry run returns a placeholder Cloudinary URL instead. */
-  upload(key: string, target: UploadTarget, load: () => Promise<{ blob: Blob; fileName: string }>): Promise<string> {
+  /** Stores each image once. A dry run still loads and checks it, then returns a placeholder path. */
+  store(key: string, target: UploadTarget, load: () => Promise<Blob>): Promise<string> {
     let url = this.cache.get(key);
     if (!url) {
-      this.uploads += 1;
-      url = this.dryRun
-        ? Promise.resolve(`https://res.cloudinary.com/dry-run/image/upload/${target}/${this.uploads}`)
-        : load().then(({ blob, fileName }) => uploadImage(blob, target, fileName));
+      url = load().then(async (loaded) => {
+        const blob = await withSniffedType(loaded);
+        const problem = uploadProblem(target, blob.type, blob.size);
+        if (problem) throw new Error(`${problem} (got ${blob.type || "an unknown type"})`);
+        this.stored += 1;
+        return this.dryRun ? `/uploads/dry-run/${target}/${this.stored}` : storeImage(blob, target);
+      });
       this.cache.set(key, url);
     }
     return url;
   }
 }
 
-async function download(url: string) {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`download failed (${response.status})`);
-  const fileName = decodeURIComponent(new URL(url).pathname.split("/").pop() ?? "").split("/").pop() || "image";
-  return { blob: await response.blob(), fileName };
+// Some hosts label images application/octet-stream; the bytes say what they really are.
+async function withSniffedType(blob: Blob): Promise<Blob> {
+  if (Object.hasOwn(EXTENSIONS_BY_TYPE, blob.type)) return blob;
+  const bytes = Buffer.from(await blob.arrayBuffer());
+  const meta = await sharp(bytes).metadata().catch(() => null);
+  const type =
+    meta?.format === "jpeg" || meta?.format === "png" || meta?.format === "webp"
+      ? `image/${meta.format}`
+      : meta?.format === "heif" && meta.compression === "av1"
+        ? "image/avif"
+        : blob.type;
+  return new Blob([new Uint8Array(bytes)], { type });
 }
 
-/** An optional image field: kept, moved from Firebase Storage or an embedded data URL to Cloudinary, or cleared. */
-async function image(uploader: Uploader, collection: string, id: string, field: string, raw: unknown, target: UploadTarget) {
+async function download(url: string): Promise<Blob> {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`download failed (${response.status})`);
+  const bytes = await response.arrayBuffer();
+  return new Blob([bytes], { type: (response.headers.get("content-type") ?? "").split(";")[0]!.trim() });
+}
+
+/** An optional image field: kept, copied into this site's storage (old hosts, embedded data URLs), or cleared. */
+async function image(images: ImageStore, collection: string, id: string, field: string, raw: unknown, target: UploadTarget) {
   const value = str(raw);
   if (!value) return null;
   try {
     if (value.startsWith("data:image/")) {
-      const url = await uploader.upload(`${collection}/${id}/${field}`, target, async () => ({
-        blob: new Blob([decodeBase64(value)]),
-        fileName: `${field}`,
-      }));
-      note(collection, id, "changed", `${field} was an embedded image; moved it to Cloudinary`);
+      const type = value.slice("data:".length, value.indexOf(";"));
+      const url = await images.store(`${collection}/${id}/${field}`, target, async () => new Blob([decodeBase64(value)], { type }));
+      note(collection, id, "changed", `${field} was an embedded image; stored it with the other uploads`);
       return url;
     }
     if (!isHttpUrl(value)) {
       note(collection, id, "cleared", `${field} is not an http(s) link`);
       return null;
     }
-    if (isFirebaseStorage(value)) {
-      const url = await uploader.upload(value, target, () => download(value));
-      note(collection, id, "changed", `${field} was on Firebase Storage; moved it to Cloudinary`);
+    if (OLD_IMAGE_HOST.test(value)) {
+      const url = await images.store(value, target, () => download(value));
+      note(collection, id, "changed", `${field} was on ${oldHostName(value)}; copied it into this site's storage`);
       return url;
     }
     return value;
   } catch (error) {
-    note(collection, id, "cleared", `${field} could not be moved to Cloudinary: ${(error as Error).message}`);
+    note(collection, id, "cleared", `${field} could not be copied: ${(error as Error).message}`);
     return null;
   }
 }
@@ -271,7 +287,7 @@ function googleColor(raw: unknown) {
   return name === "red" || name === "yellow" || name === "green" ? name : "blue";
 }
 
-async function transform(snapshot: Snapshot, uploader: Uploader): Promise<Plan> {
+async function transform(snapshot: Snapshot, images: ImageStore): Promise<Plan> {
   const c = snapshot.collections;
   const plan: Plan = { events: [], members: [], photos: [], resources: [], certificates: [], attendees: [], campaigns: [], recipients: [] };
   const eventIds = new Map<string, string>();
@@ -302,7 +318,7 @@ async function transform(snapshot: Snapshot, uploader: Uploader): Promise<Plan> 
       status,
       color: googleColor(data.color),
       tags: Array.isArray(data.tags) ? data.tags.map(str).filter(Boolean) : [],
-      imageUrl: await image(uploader, "events", id, "image_url", data.image_url, "events"),
+      imageUrl: await image(images, "events", id, "image_url", data.image_url, "events"),
       registrationUrl: link("events", id, "registration_url", data.registration_url),
       ...timestamps(data),
     });
@@ -328,7 +344,7 @@ async function transform(snapshot: Snapshot, uploader: Uploader): Promise<Plan> 
       position: str(data.position),
       department: str(data.department),
       bio: str(data.bio),
-      imageUrl: await image(uploader, "team_members", id, "image_url", data.image_url, "team"),
+      imageUrl: await image(images, "team_members", id, "image_url", data.image_url, "team"),
       linkedinUrl: link("team_members", id, "linkedin_url", data.linkedin_url),
       githubUrl: link("team_members", id, "github_url", data.github_url),
       twitterUrl: link("team_members", id, "twitter_url", data.twitter_url),
@@ -342,10 +358,7 @@ async function transform(snapshot: Snapshot, uploader: Uploader): Promise<Plan> 
   }
   renumber(plan.members);
 
-  const leadPhoto = await uploader.upload(LEAD_PHOTO, "team", async () => ({
-    blob: new Blob([await readFile(LEAD_PHOTO)], { type: "image/jpeg" }),
-    fileName: "lead.jpg",
-  }));
+  const leadPhoto = await images.store(LEAD_PHOTO, "team", async () => new Blob([await readFile(LEAD_PHOTO)], { type: "image/jpeg" }));
   plan.members.push({
     id: randomUUID(),
     name: LEAD.name,
@@ -359,7 +372,7 @@ async function transform(snapshot: Snapshot, uploader: Uploader): Promise<Plan> 
   });
 
   for (const { id, data } of c.gallery_images) {
-    const imageUrl = await image(uploader, "gallery_images", id, "image_url", data.image_url, "gallery");
+    const imageUrl = await image(images, "gallery_images", id, "image_url", data.image_url, "gallery");
     if (!imageUrl) {
       note("gallery_images", id, "skipped", "no usable image");
       continue;
@@ -448,12 +461,10 @@ async function transform(snapshot: Snapshot, uploader: Uploader): Promise<Plan> 
 
     let templateUrl: string;
     try {
-      templateUrl = await uploader.upload(`certificate/${id}`, "certificates", async () => ({
-        blob: new Blob([template], { type: kind === "png" ? "image/png" : "image/jpeg" }),
-        fileName: `${id}.${kind}`,
-      }));
+      const type = kind === "png" ? "image/png" : "image/jpeg";
+      templateUrl = await images.store(`certificate/${id}`, "certificates", async () => new Blob([template], { type }));
     } catch (error) {
-      note("event_certificates", id, "skipped", `template upload failed: ${(error as Error).message}`);
+      note("event_certificates", id, "skipped", `template couldn't be stored: ${(error as Error).message}`);
       plan.attendees = plan.attendees.filter((a) => a.certificateId !== certificateId);
       continue;
     }
@@ -617,15 +628,15 @@ async function verify(tx: Tx, plan: Plan): Promise<Check[]> {
     checks.push({ check: `recipients of campaign ${id}`, expected: n, actual: recipientCounts.get(id) ?? 0 });
   }
 
-  const { rows: firebase } = await tx.execute<{ n: number }>(sql`
+  const { rows: oldHosts } = await tx.execute<{ n: number }>(sql`
     SELECT count(*)::int AS n FROM (
       SELECT image_url AS url FROM events
       UNION ALL SELECT image_url FROM team_members
       UNION ALL SELECT image_url FROM gallery_images
       UNION ALL SELECT template_url FROM event_certificates
     ) images
-    WHERE url ~* ${FIREBASE_STORAGE_SQL}`);
-  checks.push({ check: "images still on Firebase Storage", expected: 0, actual: firebase[0]?.n ?? 0 });
+    WHERE url ~* ${OLD_IMAGE_HOST_SQL}`);
+  checks.push({ check: "images still on Cloudinary or Firebase Storage", expected: 0, actual: oldHosts[0]?.n ?? 0 });
 
   const [lead] = await tx.select({ n: sql<number>`count(*)::int` }).from(schema.teamMembers).where(sql`${schema.teamMembers.isLead}`);
   checks.push({ check: "team lead rows", expected: 1, actual: lead?.n ?? 0 });
@@ -670,8 +681,8 @@ async function main() {
       console.log(`Exported Firestore to ${SNAPSHOT_FILE}. It holds personal data; keep it private.`);
     }
 
-    const uploader = new Uploader(options.dryRun);
-    const plan = await transform(snapshot, uploader);
+    const images = new ImageStore(options.dryRun);
+    const plan = await transform(snapshot, images);
 
     let checks: Check[] = [];
     try {
@@ -697,7 +708,6 @@ async function main() {
       certificate_attendees: { imported: plan.attendees.length },
       campaigns: { source: c.campaigns.length, skipped: skipped("campaigns"), imported: plan.campaigns.length },
       campaign_recipients: { source: c.campaigns.reduce((n, d) => n + d.recipients.length, 0), imported: plan.recipients.length },
-      newsletter_subscribers: { source: c.newsletter_subscribers.length, imported: 0, note: "archived in firestore.json only" },
     };
 
     await writeFile(
@@ -709,7 +719,7 @@ async function main() {
           target,
           snapshotExportedAt: snapshot.exportedAt,
           finishedAt: new Date().toISOString(),
-          uploads: options.dryRun ? { planned: uploader.uploads } : { done: uploader.uploads },
+          images: options.dryRun ? { checked: images.stored } : { stored: images.stored },
           summary,
           failedChecks: failed,
           checks,
@@ -724,7 +734,7 @@ async function main() {
     const counted = (action: Issue["action"]) => issues.filter((i) => i.action === action).length;
     console.log(
       `${counted("skipped")} skipped, ${counted("cleared")} cleared, ${counted("changed")} changed, ${counted("note")} notes. ` +
-        `${uploader.uploads} image upload(s) ${options.dryRun ? "planned" : "done"}.`,
+        `${images.stored} image(s) ${options.dryRun ? "checked" : "stored"}.`,
     );
     for (const check of failed) console.error(`Check failed: ${check.check}: expected ${check.expected}, found ${check.actual}`);
     console.log(

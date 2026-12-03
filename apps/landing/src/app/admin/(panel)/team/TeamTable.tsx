@@ -8,7 +8,7 @@ import RowActions from "@/components/admin/RowActions";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/admin/ui/avatar";
 import { Badge } from "@/components/admin/ui/badge";
 import { Switch } from "@/components/admin/ui/switch";
-import { sizedImage } from "@/lib/cloudinary";
+import { sizedImage } from "@/lib/images";
 import { deleteMember, setMemberActive } from "@/server/actions/content";
 import type { MemberRow } from "@/server/queries/content";
 

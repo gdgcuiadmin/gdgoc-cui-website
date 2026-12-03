@@ -1,5 +1,5 @@
 import { ArrowOutIcon } from "@/components/ui/Icons";
-import { sizedImage } from "@/lib/cloudinary";
+import { sizedImage } from "@/lib/images";
 import type { SiteEvent } from "@/lib/content";
 import { formatEventDate } from "@/lib/dates";
 import { LINKS } from "@/lib/links";

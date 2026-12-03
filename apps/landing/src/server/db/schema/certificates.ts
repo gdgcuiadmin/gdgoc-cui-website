@@ -1,5 +1,5 @@
 import { pgTable, text, unique, uuid } from "drizzle-orm/pg-core";
-import { createdAt, httpUrlCheck, id, updatedAt } from "./columns";
+import { createdAt, id, imageSrcCheck, updatedAt } from "./columns";
 import { events } from "./content";
 
 export const eventCertificates = pgTable(
@@ -14,7 +14,7 @@ export const eventCertificates = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [httpUrlCheck("event_certificates_template_url_check", t.templateUrl)],
+  (t) => [imageSrcCheck("event_certificates_template_url_check", t.templateUrl)],
 );
 
 export const certificateAttendees = pgTable(

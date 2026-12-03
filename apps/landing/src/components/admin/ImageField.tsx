@@ -1,29 +1,41 @@
 "use client";
 
+import { upload as uploadToBlob } from "@vercel/blob/client";
 import { ImageUp, Link2, Loader2, X } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/admin/ui/button";
 import { Input } from "@/components/admin/ui/input";
 import { cn } from "@/components/admin/utils";
-import { sizedImage } from "@/lib/cloudinary";
-import { signUpload } from "@/server/actions/uploads";
-import type { UploadTarget } from "@/server/cloudinary";
+import { sizedImage } from "@/lib/images";
+import { UPLOAD_TARGETS, uploadProblem, type UploadTarget } from "@/lib/uploads";
+import { uploadMode } from "@/server/actions/uploads";
 
-const MAX_BYTES = 10 * 1024 * 1024; // Cloudinary's free-plan limit per image.
+/** Uploads one image (to Vercel Blob, or to local disk in development) and returns the URL to save. */
+export async function uploadImage(file: File, target: UploadTarget): Promise<string> {
+  const problem = uploadProblem(target, file.type, file.size);
+  if (problem) throw new Error(problem);
+  const mode = await uploadMode();
+  if (!mode.ok) throw new Error(mode.error);
 
-/** Uploads one file straight to Cloudinary with a server-signed request and returns its URL. */
-export async function uploadToCloudinary(file: File, target: UploadTarget): Promise<string> {
-  if (file.size > MAX_BYTES) throw new Error("That image is over 10 MB. Use a smaller one.");
-  const signed = await signUpload(target);
-  if (!signed.ok) throw new Error(signed.error);
+  if (mode.data === "blob") {
+    const name = file.name.replace(/[^\w.-]+/g, "-").slice(-80) || "image";
+    const blob = await uploadToBlob(`${UPLOAD_TARGETS[target].folder}/${name}`, file, {
+      access: "public",
+      handleUploadUrl: "/api/uploads",
+      clientPayload: target,
+      contentType: file.type,
+    });
+    return blob.url;
+  }
+
   const body = new FormData();
-  for (const [key, value] of Object.entries(signed.data.fields)) body.append(key, value);
+  body.append("target", target);
   body.append("file", file);
-  const response = await fetch(signed.data.url, { method: "POST", body });
-  const json = (await response.json().catch(() => ({}))) as { secure_url?: string; error?: { message?: string } };
-  if (!response.ok || !json.secure_url) throw new Error(json.error?.message ?? "The upload failed. Try again.");
-  return json.secure_url;
+  const response = await fetch("/api/uploads", { method: "POST", body });
+  const json = (await response.json().catch(() => ({}))) as { url?: string; error?: string };
+  if (!response.ok || !json.url) throw new Error(json.error ?? "The upload failed. Try again.");
+  return json.url;
 }
 
 // Image picker for a URL field: upload a file, or paste a link to an image that's already hosted.
@@ -54,7 +66,7 @@ export default function ImageField({
     if (!file) return;
     setUploading(true);
     try {
-      onChange(await uploadToCloudinary(file, target));
+      onChange(await uploadImage(file, target));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "The upload failed.");
     } finally {
@@ -112,7 +124,7 @@ export default function ImageField({
           id={inputId}
           type="url"
           inputMode="url"
-          placeholder="https://res.cloudinary.com/…"
+          placeholder="https://…"
           value={value}
           aria-invalid={invalid || undefined}
           onChange={(e) => onChange(e.target.value)}

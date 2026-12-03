@@ -44,3 +44,6 @@ next-env.d.ts
 # Firestore import archive and report (personal data)
 /firestore.json
 /firestore-import-report.json
+
+# Local image uploads (development without a Blob store)
+/.uploads/

@@ -1,7 +1,7 @@
 import { createInsertSchema } from "drizzle-orm/zod";
 import { z } from "zod";
 import { events, galleryImages, resources, teamMembers } from "@/server/db/schema/content";
-import { ISO_DATE, optionalEmail, optionalUrl, orderIndex, requiredUrl } from "./fields";
+import { ISO_DATE, optionalEmail, optionalImage, optionalUrl, orderIndex, requiredImage, requiredUrl } from "./fields";
 
 // Form and server-action schemas for content, derived from the Drizzle tables.
 // The same schema validates in the browser (react-hook-form) and again in the server action.
@@ -18,7 +18,7 @@ export const eventFormSchema = createInsertSchema(events, {
   time: (s) => s.trim().max(100),
   location: (s) => s.trim().max(200),
   tags: z.array(z.string().trim().min(1).max(40)).max(12, "Use at most 12 tags."),
-  imageUrl: optionalUrl,
+  imageUrl: optionalImage,
   registrationUrl: optionalUrl,
 })
   .omit(omitMeta)
@@ -29,7 +29,7 @@ export const memberFormSchema = createInsertSchema(teamMembers, {
   position: (s) => s.trim().max(120),
   department: (s) => s.trim().max(120),
   bio: (s) => s.trim().max(5000),
-  imageUrl: optionalUrl,
+  imageUrl: optionalImage,
   linkedinUrl: optionalUrl,
   githubUrl: optionalUrl,
   twitterUrl: optionalUrl,
@@ -46,7 +46,7 @@ export const photoFormSchema = createInsertSchema(galleryImages, {
     .trim()
     .max(2000)
     .transform((v) => v || null),
-  imageUrl: requiredUrl,
+  imageUrl: requiredImage,
   altText: (s) => s.trim().max(300),
   eventId: z
     .string()

@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import PageHero from "@/components/site/PageHero";
 import { ArrowOutIcon } from "@/components/ui/Icons";
-import { sizedImage } from "@/lib/cloudinary";
-import { blurPlaceholder } from "@/lib/cloudinary-blur";
+import { sizedImage } from "@/lib/images";
+import { blurPlaceholder } from "@/lib/image-blur";
 import { getLead, getMembers, type Lead, type Member } from "@/lib/content";
 
 export const revalidate = 60;

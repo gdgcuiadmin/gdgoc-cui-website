@@ -1,0 +1,4 @@
+ALTER TABLE "event_certificates" DROP CONSTRAINT "event_certificates_template_url_check", ADD CONSTRAINT "event_certificates_template_url_check" CHECK ("template_url" ~ '^(https?://|/uploads/)');--> statement-breakpoint
+ALTER TABLE "events" DROP CONSTRAINT "events_image_url_check", ADD CONSTRAINT "events_image_url_check" CHECK ("image_url" ~ '^(https?://|/uploads/)');--> statement-breakpoint
+ALTER TABLE "gallery_images" DROP CONSTRAINT "gallery_images_image_url_check", ADD CONSTRAINT "gallery_images_image_url_check" CHECK ("image_url" ~ '^(https?://|/uploads/)');--> statement-breakpoint
+ALTER TABLE "team_members" DROP CONSTRAINT "team_members_image_url_check", ADD CONSTRAINT "team_members_image_url_check" CHECK ("image_url" ~ '^(https?://|/uploads/)');

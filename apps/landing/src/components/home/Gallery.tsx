@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { CloseIcon } from "@/components/ui/Icons";
-import { imageSrcSet, sizedImage } from "@/lib/cloudinary";
+import { imageSrcSet, sizedImage } from "@/lib/images";
 import type { Photo } from "@/lib/content";
 
 const FIRST_BATCH = 9;
