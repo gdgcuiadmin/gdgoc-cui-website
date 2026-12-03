@@ -4,7 +4,7 @@ import PageHero from "@/components/site/PageHero";
 import { ArrowOutIcon } from "@/components/ui/Icons";
 import { sizedImage } from "@/lib/cloudinary";
 import { getMembers, type Member } from "@/lib/content";
-import leadPhoto from "../../../public/assets/lead.jpg";
+import leadPhoto from "../../../../public/assets/lead.jpg";
 
 export const revalidate = 60;
 

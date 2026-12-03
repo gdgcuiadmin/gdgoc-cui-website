@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { lookupCertificate } from "@/app/certificates/actions";
+import { lookupCertificate } from "@/app/(site)/certificates/actions";
 import { ArrowIcon } from "@/components/ui/Icons";
 import type { CertificateEvent, CertificateMatch } from "@/lib/certificates";
 import { LINKS } from "@/lib/links";

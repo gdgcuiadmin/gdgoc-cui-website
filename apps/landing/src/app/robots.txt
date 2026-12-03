@@ -1,3 +1,4 @@
 User-Agent: *
 Allow: /
+Disallow: /admin
 Sitemap: https://gdgoc-cui-lahore.vercel.app/sitemap.xml

@@ -1,6 +1,10 @@
 @import "tailwindcss";
 @import "lenis/dist/lenis.css";
 
+/* The admin has its own stylesheet; keep its class names out of this one. */
+@source not "../admin";
+@source not "../../components/admin";
+
 @theme {
   --color-*: initial;
   --color-paper: #f3efe6;

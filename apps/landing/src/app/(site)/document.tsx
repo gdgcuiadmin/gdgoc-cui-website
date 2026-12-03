@@ -6,6 +6,8 @@ import Nav from "@/components/site/Nav";
 import SiteMotion from "@/components/site/SiteMotion";
 import { SITE_URL } from "@/lib/links";
 
+// The public site's <html> shell, shared by the (site) root layout and app/global-not-found.tsx.
+
 const flex = localFont({
   src: "./fonts/google-sans-flex.woff2",
   variable: "--font-flex",
@@ -24,7 +26,7 @@ const code = localFont({
 const DESCRIPTION =
   "Google Developer Groups on Campus at COMSATS University Islamabad, Lahore. Free workshops, tech talks, study jams and hackathons, run by students and open to every department.";
 
-export const metadata: Metadata = {
+export const siteMetadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: "GDG on Campus COMSATS Lahore", template: "%s · GDG on Campus COMSATS Lahore" },
   description: DESCRIPTION,
@@ -56,7 +58,7 @@ export const metadata: Metadata = {
   category: "technology",
 };
 
-export const viewport: Viewport = {
+export const siteViewport: Viewport = {
   themeColor: "#f3efe6",
 };
 
@@ -64,7 +66,7 @@ export const viewport: Viewport = {
 // and plays the gate intro once per visit. A fallback reveals content if the app never starts.
 const BOOT_SCRIPT = `(function(){var d=document.documentElement;if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;d.classList.add('motion');setTimeout(function(){if(!d.classList.contains('motion-ready'))d.classList.remove('motion')},4000);if(location.pathname!=='/')return;try{if(sessionStorage.getItem('gdg-intro'))return;sessionStorage.setItem('gdg-intro','1')}catch(e){return}d.classList.add('intro');setTimeout(function(){d.classList.remove('intro')},2400)})();`;
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default function SiteDocument({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={`${flex.variable} ${code.variable}`} suppressHydrationWarning>
       <head>
