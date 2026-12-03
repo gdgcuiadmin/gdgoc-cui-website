@@ -19,8 +19,6 @@ GDG on Campus at COMSATS University Islamabad, Lahore Campus is a student-run de
 
 This repository contains the society's web presence: one Next.js app in `apps/web` that serves the **public website** (events, team, gallery, resources, contact, event certificates) and the **admin panel** at `/admin` the core team uses to publish all of that.
 
-`apps/admin` is the old Vite admin panel that edited Firestore. It is no longer used and will be removed.
-
 ## What's in `apps/web`
 
 ### Public pages
