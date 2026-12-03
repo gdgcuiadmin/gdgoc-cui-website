@@ -124,7 +124,6 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
-    font-feature-settings: "cv11", "ss01";
   }
   ::selection {
     background: color-mix(in oklch, var(--brand-blue) 25%, transparent);
