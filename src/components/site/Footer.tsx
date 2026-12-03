@@ -58,6 +58,10 @@ export default function Footer() {
       <div className="wrap site-footer-base">
         <p>© {new Date().getFullYear()} Google Developer Groups on Campus, COMSATS Lahore</p>
         <p>
+          <TransitionLink href="/terms" className="link-underline">
+            Terms
+          </TransitionLink>
+          {" · "}
           Site by{" "}
           <a className="link-underline" href={LINKS.credit} target="_blank" rel="noreferrer">
             Waqar Ahmad
