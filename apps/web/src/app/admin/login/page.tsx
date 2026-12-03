@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import GdgMark from "@/components/ui/GdgMark";
-import { googleSignInEnabled, passwordSignInEnabled } from "@/server/auth";
+import { googleSignInEnabled } from "@/server/auth";
 import { getSession } from "@/server/session";
 import LoginForm from "./LoginForm";
 
@@ -16,8 +16,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <div className="w-full max-w-sm">
         <GdgMark className="h-9 w-auto" />
         <h1 className="mt-8 text-3xl font-semibold tracking-tight">Sign in to the admin</h1>
-        <p className="mt-2 text-muted-foreground">For the GDG on Campus COMSATS Lahore team. Use the Google account an admin added to the allowlist.</p>
-        <LoginForm google={googleSignInEnabled} password={passwordSignInEnabled} error={error ?? null} />
+        <p className="mt-2 text-muted-foreground">For the GDG on Campus COMSATS Lahore team. Use the account an admin set up for you.</p>
+        <LoginForm google={googleSignInEnabled} error={error ?? null} />
       </div>
     </main>
   );

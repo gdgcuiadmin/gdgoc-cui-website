@@ -16,8 +16,16 @@ const google =
 
 export const googleSignInEnabled = Boolean(google);
 
-// Dev-only email/password sign-in for the seeded local admin. Never on in production.
-export const passwordSignInEnabled = process.env.NODE_ENV !== "production";
+// On Vercel every deployment answers on several URLs: its own, its branch's and the production domain.
+// Sign-in works on all of them; locally BETTER_AUTH_URL (http://localhost:3000) is the only origin.
+const vercelOrigins = [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL, process.env.VERCEL_PROJECT_PRODUCTION_URL]
+  .filter((host): host is string => Boolean(host))
+  .map((host) => `https://${host}`);
+const baseURL =
+  process.env.BETTER_AUTH_URL ??
+  (process.env.VERCEL_ENV === "production" && process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : vercelOrigins[0]);
 
 const NOT_ALLOWED = "This account isn't on the admin allowlist. Ask an admin to add your email.";
 
@@ -32,9 +40,12 @@ async function allowlistRole(email: string) {
 
 export const auth = betterAuth({
   appName: "GDG on Campus COMSATS Lahore",
+  baseURL,
+  trustedOrigins: vercelOrigins,
   database: drizzleAdapter(db, { provider: "pg", schema }),
   socialProviders: google ? { google } : {},
-  emailAndPassword: { enabled: passwordSignInEnabled, disableSignUp: true },
+  // Accounts are created with `pnpm user:add`; nobody can sign up from the login page.
+  emailAndPassword: { enabled: true, disableSignUp: true },
   session: { cookieCache: { enabled: false } },
   advanced: { database: { generateId: "uuid", joins: true } },
   databaseHooks: {

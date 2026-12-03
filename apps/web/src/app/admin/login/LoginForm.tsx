@@ -33,7 +33,7 @@ function GoogleIcon() {
   );
 }
 
-export default function LoginForm({ google, password, error }: { google: boolean; password: boolean; error: string | null }) {
+export default function LoginForm({ google, error }: { google: boolean; error: string | null }) {
   const router = useRouter();
   const [message, setMessage] = useState(describeError(error));
   const [redirecting, setRedirecting] = useState(false);
@@ -68,37 +68,33 @@ export default function LoginForm({ google, password, error }: { google: boolean
         </p>
       )}
 
-      {google ? (
-        <Button type="button" variant="outline" size="lg" className="w-full" onClick={() => void signInWithGoogle()} disabled={redirecting}>
-          <GoogleIcon />
-          {redirecting ? "Opening Google…" : "Continue with Google"}
+      <form className="space-y-4" noValidate onSubmit={(e) => void signInWithPassword(e)}>
+        <div className="space-y-2">
+          <Label htmlFor="email">Email</Label>
+          <Input id="email" type="email" autoComplete="username" aria-invalid={Boolean(form.formState.errors.email)} {...form.register("email")} />
+          {form.formState.errors.email && <p className="text-sm text-destructive">{form.formState.errors.email.message}</p>}
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="password">Password</Label>
+          <Input id="password" type="password" autoComplete="current-password" aria-invalid={Boolean(form.formState.errors.password)} {...form.register("password")} />
+          {form.formState.errors.password && <p className="text-sm text-destructive">{form.formState.errors.password.message}</p>}
+        </div>
+        <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
+          {form.formState.isSubmitting ? "Signing in…" : "Sign in"}
         </Button>
-      ) : (
-        <p className="text-sm text-muted-foreground">Google sign-in isn&rsquo;t configured here. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.</p>
-      )}
+      </form>
 
-      {password && (
+      {google && (
         <>
           <div className="flex items-center gap-3 text-xs text-muted-foreground">
             <Separator className="flex-1" />
-            Local development only
+            or
             <Separator className="flex-1" />
           </div>
-          <form className="space-y-4" noValidate onSubmit={(e) => void signInWithPassword(e)}>
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" autoComplete="username" aria-invalid={Boolean(form.formState.errors.email)} {...form.register("email")} />
-              {form.formState.errors.email && <p className="text-sm text-destructive">{form.formState.errors.email.message}</p>}
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <Input id="password" type="password" autoComplete="current-password" aria-invalid={Boolean(form.formState.errors.password)} {...form.register("password")} />
-              {form.formState.errors.password && <p className="text-sm text-destructive">{form.formState.errors.password.message}</p>}
-            </div>
-            <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
-              {form.formState.isSubmitting ? "Signing in…" : "Sign in with password"}
-            </Button>
-          </form>
+          <Button type="button" variant="outline" size="lg" className="w-full" onClick={() => void signInWithGoogle()} disabled={redirecting}>
+            <GoogleIcon />
+            {redirecting ? "Opening Google…" : "Continue with Google"}
+          </Button>
         </>
       )}
     </div>
