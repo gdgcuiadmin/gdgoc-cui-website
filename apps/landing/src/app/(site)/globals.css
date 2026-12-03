@@ -1,9 +1,16 @@
 @import "tailwindcss";
 @import "lenis/dist/lenis.css";
 
-/* The admin has its own stylesheet; keep its class names out of this one. */
+/* The admin has its own stylesheet; keep its code (and the server code) out of this one's class scan. */
 @source not "../admin";
+@source not "../api";
 @source not "../../components/admin";
+@source not "../../lib/admin";
+@source not "../../server";
+@source not "../../../scripts";
+@source not "../../../drizzle";
+@source not "../../../components.json";
+@source not "../../../package.json";
 
 @theme {
   --color-*: initial;

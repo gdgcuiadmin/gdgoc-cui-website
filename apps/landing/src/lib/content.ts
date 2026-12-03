@@ -90,7 +90,7 @@ export async function getEvents(): Promise<{ upcoming: SiteEvent[]; past: SiteEv
   return { upcoming: upcoming.map(toSiteEvent), past: past.map(toSiteEvent) };
 }
 
-// The core team grid: active members other than the lead, who has a section of their own.
+// Members for the core team section: active members other than the lead, who has a section of their own.
 export async function getMembers(): Promise<Member[]> {
   const rows = await db
     .select()
