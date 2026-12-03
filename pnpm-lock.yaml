@@ -38,6 +38,9 @@ importers:
 
   apps/admin:
     dependencies:
+      '@gdgoc/certificates':
+        specifier: workspace:*
+        version: link:../../packages/certificates
       '@gdgoc/mail':
         specifier: workspace:*
         version: link:../../packages/mail
@@ -114,12 +117,12 @@ importers:
       '@emailjs/browser':
         specifier: ^4.4.1
         version: 4.4.1
+      '@gdgoc/certificates':
+        specifier: workspace:*
+        version: link:../../packages/certificates
       '@hookform/resolvers':
         specifier: ^7.0.10
         version: 7.0.10(react-hook-form@7.92.0(@types/react@19.1.8)(react@19.1.0))(valibot@1.5.0(typescript@5.8.3))(zod@4.6.7)
-      '@pdf-lib/fontkit':
-        specifier: ^1.1.1
-        version: 1.1.1
       firebase-admin:
         specifier: ^14.5.1
         version: 14.5.1(@firebase/app-compat@0.5.8)(@firebase/app@0.14.8)
@@ -132,9 +135,6 @@ importers:
       next:
         specifier: 15.5.29
         version: 15.5.29(@opentelemetry/api@1.10.0)(@types/node@20.19.8)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
-      pdf-lib:
-        specifier: ^1.17.1
-        version: 1.17.1
       react:
         specifier: 19.1.0
         version: 19.1.0
@@ -168,6 +168,19 @@ importers:
         version: 4.1.11
       typescript:
         specifier: ^5
+        version: 5.8.3
+
+  packages/certificates:
+    dependencies:
+      '@pdf-lib/fontkit':
+        specifier: ^1.1.1
+        version: 1.1.1
+      pdf-lib:
+        specifier: ^1.17.1
+        version: 1.17.1
+    devDependencies:
+      typescript:
+        specifier: ^5.5.3
         version: 5.8.3
 
   packages/mail:
