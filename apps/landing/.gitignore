@@ -40,3 +40,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Firestore import archive and report (personal data)
+/firestore.json
+/firestore-import-report.json
