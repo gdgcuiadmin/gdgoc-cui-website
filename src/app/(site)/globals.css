@@ -1688,3 +1688,91 @@ html.intro .hero-hint {
     grid-template-columns: minmax(0, 1fr) auto;
   }
 }
+
+/* ---------- Terms ---------- */
+
+.terms {
+  padding-block: clamp(4rem, 11vh, 7rem);
+}
+.terms-layout {
+  display: grid;
+  gap: 3rem;
+}
+@media (min-width: 56rem) {
+  .terms-layout {
+    grid-template-columns: minmax(0, 0.38fr) minmax(0, 1fr);
+    gap: clamp(3rem, 7vw, 8rem);
+    align-items: start;
+  }
+  .terms-toc {
+    position: sticky;
+    top: calc(var(--header-height) + 2rem);
+  }
+}
+.terms-toc ol {
+  margin-top: 1rem;
+  list-style: none;
+  padding: 0;
+  counter-reset: toc;
+}
+.terms-toc li {
+  counter-increment: toc;
+}
+.terms-toc a {
+  display: flex;
+  gap: 0.75rem;
+  padding-block: 0.4rem;
+  font-size: var(--text-small);
+  font-weight: 550;
+}
+.terms-toc a::before {
+  content: counter(toc, decimal-leading-zero);
+  font-family: var(--font-mono);
+  color: var(--color-ink-soft);
+}
+.terms-toc a:hover {
+  color: var(--color-blue-deep);
+}
+.terms-body {
+  max-width: 46rem;
+}
+.terms-section {
+  scroll-margin-top: calc(var(--header-height) + 1.5rem);
+  padding-block: 2.5rem;
+  border-top: 2px solid var(--color-ink);
+}
+.terms-section:first-child {
+  padding-top: 2.5rem;
+}
+.terms-section h2 {
+  display: grid;
+  gap: 0.5rem;
+  font-size: var(--text-h3);
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.terms-num {
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--color-blue-deep);
+}
+.terms-section p,
+.terms-section ul {
+  margin-top: 1rem;
+  line-height: 1.65;
+}
+.terms-section ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+}
+.terms-section li + li {
+  margin-top: 0.4rem;
+}
+.terms-updated {
+  padding-top: 2.5rem;
+  border-top: 2px solid var(--color-ink);
+  color: var(--color-ink-soft);
+}
