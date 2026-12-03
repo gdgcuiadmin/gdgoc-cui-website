@@ -1,5 +1,7 @@
 {
-"buildCommand": "pnpm build",
-"outputDirectory": ".next",
-"installCommand": "pnpm install"
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "installCommand": "pnpm install",
+  "buildCommand": "pnpm db:migrate && pnpm build",
+  "regions": ["sin1"]
 }

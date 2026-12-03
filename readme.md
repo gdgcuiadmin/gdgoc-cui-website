@@ -17,21 +17,13 @@ COMSATS University Islamabad, Lahore Campus
 
 GDG on Campus at COMSATS University Islamabad, Lahore Campus is a student-run developer community affiliated with Google Developer Groups. We run workshops, tech talks and hackathons, and give students a place to learn Google technologies, build projects and meet other developers on campus.
 
-This repository contains the society's web presence:
+This repository contains the society's web presence: one Next.js app in `apps/web` that serves the **public website** (events, team, gallery, resources, contact, event certificates) and the **admin panel** at `/admin` the core team uses to publish all of that.
 
-- a **public website** for events, the team, the photo gallery, learning resources, contact and event certificates
-- a **content admin panel** the core team uses to publish all of that
+`apps/admin` is the old Vite admin panel that edited Firestore. It is no longer used and will be removed.
 
-## Live deployments
+## What's in `apps/web`
 
-| App | URL | Notes |
-| --- | --- | --- |
-| Public website | https://gdgoc-cui-lahore.vercel.app | Next.js app in `apps/landing` |
-| Admin panel | https://gdgoc-cui-admin.vercel.app | Vite app in `apps/admin`; requires a Firebase Auth account |
-
-## What's on the site
-
-### Public pages (`apps/landing`)
+### Public pages
 
 | Route | Contents |
 | --- | --- |
@@ -41,178 +33,173 @@ This repository contains the society's web presence:
 | `/certificates` | Attendees find themselves in an event's attendee list by email and download a generated PDF certificate |
 | `/hackathon` | Standalone page for the GDG COMSATS Hackathon 2026 |
 
-Events, gallery images, resources and team members are read from Firestore on the server, so pages arrive already filled in. Each page refreshes its data at most once a minute, so an edit in the admin panel shows up on the site within about a minute. The gallery and resources sections stay hidden until they have content. The team lead section is still written directly in `apps/landing/src/app/team/page.tsx`.
+Content is read from Postgres on the server, so pages arrive already filled in. Saving in the admin panel refreshes the affected pages straight away. The gallery and resources sections stay hidden until they have content.
+
+### Admin panel (`/admin`)
+
+Staff sign in with an email and password. There is no sign-up page: an admin creates each account with `pnpm user:add` (see [Staff accounts](#staff-accounts)). Google sign-in can be switched on later by setting `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+
+- **Editors** create, edit, reorder and delete events, team members (including the lead), gallery images and resources, add certificate entries (PNG or JPEG template plus an `.xlsx` attendee list), and send email campaigns.
+- **Admins** can do all of that and also manage who has access under **Users**.
 
 ### How the public site is built
 
-- **The gate.** The homepage opens on the campus-gate logo, traced into exact shapes in `apps/landing/src/components/gate/gate-shape.ts`. It builds itself with CSS on first load, then a small WebGL scene (`gate-renderer.ts`, no 3D library) takes over and lets you walk through it as you scroll. The footer shows the same gate from behind.
+- **The gate.** The homepage opens on the campus-gate logo, traced into exact shapes in `src/components/gate/gate-shape.ts`. It builds itself with CSS on first load, then a small WebGL scene (`gate-renderer.ts`, no 3D library) takes over and lets you walk through it as you scroll. The footer shows the same gate from behind.
 - **Fallbacks.** Visitors with "reduce motion" turned on get a still page. Low-memory phones, data-saver mode and browsers without WebGL 2 get a lighter vector version of the walk-through.
-- **Design tokens.** Colours, the type scale and motion curves live at the top of `apps/landing/src/app/globals.css`. Each section uses one Google colour (`tone-blue`, `tone-yellow`, and so on).
-- **Fonts.** Google Sans Flex and Google Sans Code are self-hosted from `apps/landing/src/app/fonts`.
-
-### Admin panel (`apps/admin`)
-
-Sign-in is email/password through Firebase Authentication. Signed-in admins can:
-
-- see counts for events, team members, gallery images and resources on the dashboard;
-- create, edit and delete **events**, **team members**, **gallery images** and **resources**;
-- create certificate entries for completed events by uploading a PDF template and an `.xlsx` attendee list, or remove existing entries;
-- send plain-text **email campaigns** to a pasted or uploaded list of recipients (see [Email](#email)).
-
-Image and file uploads go to Cloudinary.
+- **Design tokens.** Colours, the type scale and motion curves live at the top of `src/app/(site)/globals.css`. Each section uses one Google colour (`tone-blue`, `tone-yellow`, and so on).
+- **Fonts.** Google Sans Flex and Google Sans Code are self-hosted from `src/app/(site)/fonts`.
 
 ## Tech stack
 
-| Layer | Public site | Admin panel |
-| --- | --- | --- |
-| Framework | Next.js 15 (App Router) | Vite 5 |
-| UI | React 19, Tailwind CSS 4 | React 18, Tailwind CSS 3 |
-| Animation | GSAP + ScrollTrigger, Lenis, WebGL 2 | Framer Motion |
-| Data | Firebase Firestore | Firebase Firestore |
-| Auth | — | Firebase Authentication (email/password) |
-| Media | Cloudinary | Cloudinary |
-| Email | EmailJS (`@emailjs/browser`) | Gmail SMTP via Nodemailer (`packages/mail`) |
-| Certificates | `pdf-lib` for PDF generation | `xlsx` for attendee imports |
-| Hosting | Vercel | Vercel |
-| Tooling | pnpm workspaces, TypeScript | pnpm workspaces, TypeScript, ESLint |
+| Layer | Choice |
+| --- | --- |
+| Framework | Next.js 15 (App Router), React 19 |
+| UI | Tailwind CSS 4; shadcn/ui components in the admin panel |
+| Animation | GSAP + ScrollTrigger, Lenis, WebGL 2 |
+| Database | Postgres (Neon in production, Docker locally) through Drizzle ORM |
+| Auth | Better Auth (email and password, optional Google), roles `admin` and `editor` |
+| Images | Vercel Blob for uploads, served through Next's image optimizer |
+| Email | EmailJS for the contact form; Gmail SMTP via Nodemailer (`packages/mail`) for campaigns |
+| Certificates | `pdf-lib` for PDF generation, `xlsx` for attendee lists |
+| Hosting | Vercel |
+| Tooling | pnpm workspaces, TypeScript |
 
-Firestore collections in use: `events`, `team_members`, `gallery_images`, `resources`, `event_certificates`, `campaigns`. Access rules live in [`firestore.rules`](./firestore.rules) — public read, authenticated write.
+Code layout inside `apps/web/src`:
+
+- `app/(site)` public pages, `app/admin` the admin panel, `app/api` the auth and upload endpoints
+- `server/db/schema` tables, `server/queries` reads, `server/actions` admin writes (each checks the signed-in role)
+- `drizzle/` generated SQL migrations; `scripts/` one-off scripts (seed, import, accounts)
 
 ## Local development
 
 ### Prerequisites
 
-- **Node.js 18.18 or newer** (minimum for Next.js 15; Node 20 LTS recommended)
-- **pnpm 10** — pinned as `pnpm@10.12.4` in `package.json`
-- A **Firebase project** with Firestore and Authentication enabled
-- A **Cloudinary account** with an unsigned upload preset (only needed for uploads in the admin panel)
+- **Node.js 20** or newer
+- **pnpm 10** (pinned as `pnpm@10.12.4` in `package.json`)
+- **Docker**, for the local Postgres (or any Postgres you already run)
 
-### 1. Clone
+### Setup
 
 ```bash
 git clone https://github.com/gdgcuiadmin/gdgoc-cui-website.git
 cd gdgoc-cui-website
-```
-
-### 2. Install dependencies
-
-```bash
 pnpm install
+
+docker compose up -d --wait              # Postgres on localhost:5432
+cp apps/web/.env.example apps/web/.env   # then set BETTER_AUTH_SECRET
+
+cd apps/web
+pnpm db:migrate                          # create the tables
+pnpm db:seed                             # sample content and two dev accounts, local databases only
+pnpm dev                                 # http://localhost:3000, admin at /admin
 ```
 
-### 3. Configure environment variables
+Instead of sample content you can load the real content from the old Firestore database with `pnpm db:import-firestore` (see [Importing from Firestore](#importing-from-firestore)).
 
-Each app includes a `.env.example` listing every variable it needs. Copy both templates and fill in your own project values:
+Without `BLOB_READ_WRITE_TOKEN`, uploaded images are written to `apps/web/.uploads` and served from `/uploads/...`. With the token set, uploads go to the Vercel Blob store like in production.
+
+### Database changes
+
+Edit the tables in `src/server/db/schema`, then:
 
 ```bash
-cp apps/landing/.env.example apps/landing/.env
-cp apps/admin/.env.example apps/admin/.env
+pnpm db:generate   # writes a new folder under drizzle/
+pnpm db:migrate    # applies it
 ```
 
-`.env` files are gitignored. The variables are described in [Environment variables](#environment-variables).
+Commit the generated migration with the schema change. Vercel applies pending migrations on every deploy.
 
-### 4. Run
+### Checks
 
-```bash
-pnpm dev            # both apps in parallel
-pnpm dev:landing    # public site only  -> http://localhost:3000
-pnpm dev:admin      # admin panel only  -> http://localhost:5173
-```
-
-### 5. Build and preview
+There is no automated test suite yet. Before opening a pull request:
 
 ```bash
-pnpm --filter landing build
-pnpm --filter landing start
-
-pnpm --filter admin build
-pnpm --filter admin preview
+pnpm --filter web exec tsc --noEmit
+pnpm --filter web build
 ```
 
 ## Environment variables
 
-The same nine values are needed by both apps, with different prefixes: `NEXT_PUBLIC_` for the Next.js site and `VITE_` for the Vite admin panel. Both `.env.example` files list them in this order.
+`apps/web/.env.example` lists every variable with a comment. In short:
 
-| Setting | Public site (`apps/landing/.env`) | Admin panel (`apps/admin/.env`) |
+| Variable | Locally | On Vercel |
 | --- | --- | --- |
-| Firebase API key | `NEXT_PUBLIC_FIREBASE_API_KEY` | `VITE_FIREBASE_API_KEY` |
-| Auth domain | `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` | `VITE_FIREBASE_AUTH_DOMAIN` |
-| Project ID | `NEXT_PUBLIC_FIREBASE_PROJECT_ID` | `VITE_FIREBASE_PROJECT_ID` |
-| Storage bucket | `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` | `VITE_FIREBASE_STORAGE_BUCKET` |
-| Messaging sender ID | `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` | `VITE_FIREBASE_MESSAGING_SENDER_ID` |
-| App ID | `NEXT_PUBLIC_FIREBASE_APP_ID` | `VITE_FIREBASE_APP_ID` |
-| Realtime Database URL | `NEXT_PUBLIC_FIREBASE_DATABASE_URL` | `VITE_FIREBASE_DATABASE_URL` |
-| Cloudinary cloud name | `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` | `VITE_CLOUDINARY_CLOUD_NAME` |
-| Cloudinary upload preset | `NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET` | `VITE_CLOUDINARY_UPLOAD_PRESET` |
+| `DATABASE_URL`, `DATABASE_URL_UNPOOLED` | the Docker URL; unpooled not needed | set by the Neon integration |
+| `BETTER_AUTH_SECRET` | any random string | `openssl rand -base64 32`, set by hand |
+| `BETTER_AUTH_URL` | `http://localhost:3000` | leave unset |
+| `BLOB_READ_WRITE_TOKEN` | leave empty | set by connecting a Blob store |
+| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | only to test campaigns | set by hand to send campaigns |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | optional | optional |
+| `FIREBASE_*` | only for the Firestore import | not needed |
 
-Firebase values come from **Project settings → General → Your apps** in the Firebase console. The Cloudinary preset must allow unsigned uploads.
+## Staff accounts
 
-The admin panel's email API also needs `GMAIL_USER` and `GMAIL_APP_PASSWORD` (server-only, never prefixed with `VITE_`).
+```bash
+pnpm user:add someone@example.com editor "Full Name"
+pnpm user:add someone@example.com admin
+```
+
+This creates the account, or gives an existing one a new password, and prints a generated password once. Pass it on privately. Running it again for the same email resets the password and signs that person out everywhere, which is also how to recover a lost password.
+
+To run it against production, put the production `DATABASE_URL` in your shell or `.env` first (`vercel env pull` writes it for you, see below).
+
+## Importing from Firestore
+
+`scripts/import-firestore.ts` copies everything from the old Firestore database into Postgres: events, team, gallery, resources, certificates and campaigns. Images still hosted on Cloudinary or Firebase Storage are copied into this site's storage. It needs a service account with the **Cloud Datastore Viewer** role in the `FIREBASE_*` variables.
+
+```bash
+pnpm db:import-firestore --dry-run   # checks everything, then rolls back
+pnpm db:import-firestore             # imports into an empty database
+pnpm db:import-firestore --reset     # empties content first; staff accounts are kept
+```
+
+Each run saves what it read to `apps/web/firestore.json` (gitignored; it holds attendee emails). `--from-snapshot firestore.json` reads that file instead of Firestore. Run the import with `BLOB_READ_WRITE_TOKEN` set when the target is production, so images land in the Blob store rather than in `.uploads`.
 
 ## Email
 
-Campaigns are sent from the club's Gmail account over SMTP (port 465) with an [App Password](https://myaccount.google.com/apppasswords); the account needs 2-Step Verification.
+Campaigns are sent from the club's Gmail account over SMTP (port 465) with an [App Password](https://myaccount.google.com/apppasswords); the account needs 2-Step Verification. A regular Gmail account can send to about 500 recipients per rolling 24 hours, so a campaign is capped at 450.
 
-- `packages/mail` holds the shared core: valibot schemas, recipient parsing, `{{name}}`/`{{email}}` templating and the Nodemailer sender.
-- `apps/admin/api/send.ts` is a Vercel function that sends one email per call to a signed-in admin. Under `pnpm dev:admin` the same route is served by a small Vite plugin.
-- The **Email** tab in the admin panel creates a campaign in Firestore (`campaigns/{id}` plus a `recipients` subcollection keyed by email) and sends it from the browser tab, one recipient per second. Progress is stored per recipient, so sending can be paused, resumed or retried.
+- `packages/mail` holds the shared core: recipient parsing, `{{name}}`/`{{email}}` templating and the Nodemailer sender.
+- The **Email** tab in the admin panel stores each campaign and its recipients in Postgres and sends one recipient per second while the tab is open. Progress is stored per recipient, so sending can be paused, resumed or retried.
 - From the terminal: `pnpm --filter @gdgoc/mail cli -- recipients.csv --subject "Hi {{name}}" --body body.txt` validates the list; add `--send` to send. Credentials go in `packages/mail/.env`.
 
-A regular Gmail account can send to about 500 recipients per rolling 24 hours, so a campaign is capped at 450.
+## Deployment (Vercel + Neon)
 
-## Firebase setup
+The app is one Vercel project with **Root Directory** `apps/web`. `apps/web/vercel.json` sets the install and build commands and the function region (`sin1`, Singapore, next to the Neon database). The build runs `pnpm db:migrate` before `next build`, so each deploy brings its database up to date.
 
-1. Create a Firebase project and add a web app to get the config values above.
-2. Enable **Authentication → Sign-in method → Email/Password**, then create an account for each admin under **Users**. There is no public sign-up page in the admin panel.
-3. Create a **Firestore** database. In production mode, no client reads or writes work until the rules are in place.
-4. Copy the contents of [`firestore.rules`](./firestore.rules) into **Firestore → Rules** in the Firebase console and publish. The rules allow public reads and authenticated writes to the collections the site uses.
-5. Collections are created when the first document is added — add the first entries from the admin panel or the console.
+### First-time setup
 
-## Deployment
+1. **Create the project.** In Vercel, **Add New → Project**, import this repository and set **Root Directory** to `apps/web`. Leave the framework, build and install settings as detected; `vercel.json` overrides them. Don't deploy yet, or let the first deploy fail; it has no database.
+2. **Add the database.** In the project, **Storage → Create Database → Neon**, region **Singapore (aws-ap-southeast-1)**. Connect it to the project for Production, Preview and Development, and turn on a database branch per preview deployment. The integration sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED`.
+3. **Add image storage.** **Storage → Create → Blob**, connect it to all environments. This sets `BLOB_READ_WRITE_TOKEN`.
+4. **Add the remaining variables** under **Settings → Environment Variables**, for all environments: `BETTER_AUTH_SECRET` (`openssl rand -base64 32`), and `GMAIL_USER` and `GMAIL_APP_PASSWORD` if campaigns should send. Don't set `BETTER_AUTH_URL`.
+5. **Deploy** (Deployments → Redeploy, or push to the connected branch). The build creates the tables in the production database.
+6. **Load content and the first admin** from your machine:
 
-The public site and the admin panel are deployed as two separate Vercel projects connected to this repository. Create both from the Vercel dashboard — import the repository once per app, since the repository root itself is not a deployable app.
+   ```bash
+   cd apps/web
+   vercel link                                   # pick the project
+   vercel env pull .env.production.local --environment=production
+   set -a; source .env.production.local; set +a  # production DATABASE_URL and Blob token in this shell
+   pnpm db:import-firestore --dry-run
+   pnpm db:import-firestore
+   pnpm user:add you@example.com admin "Your Name"
+   ```
 
-| Vercel project | Root directory | Build command | Output |
-| --- | --- | --- | --- |
-| Public website | `apps/landing` | `pnpm build` | `.next` |
-| Admin panel | `apps/admin` | `pnpm build` | `dist` |
+   Then sign in at `/admin` on the production URL.
 
-The build and install commands come from each app's `vercel.json`; leave Vercel's default framework detection and build settings in place.
+### Preview deployments
 
-### Public website
-
-1. Import the repository and set **Root Directory** to `apps/landing`.
-2. Add the `NEXT_PUBLIC_FIREBASE_*` and `NEXT_PUBLIC_CLOUDINARY_*` variables under **Settings → Environment Variables**, for the environments you deploy (Production, and Preview if you use preview builds).
-3. Deploy. Vercel detects Next.js and builds with pnpm.
-
-### Admin panel
-
-1. Import the same repository and set **Root Directory** to `apps/admin`.
-2. Add the `VITE_FIREBASE_*` and `VITE_CLOUDINARY_*` variables in **Settings → Environment Variables**.
-3. Deploy. Vercel detects Vite and serves the static build from `dist`.
-
-Both frameworks inline environment variables at build time, so changing a variable requires a new deployment of the affected project before it takes effect.
+Every pushed branch and pull request gets its own preview URL. With Neon branching on, each preview gets a copy of the production database at the moment it was created, so editing content in a preview doesn't touch production. Uploaded images all go to the same Blob store. Sign-in works on preview URLs with the same accounts that existed when the branch was copied.
 
 ## Contributing
 
-Contributions from society members are welcome — content fixes, UI work and bug fixes all help.
+Contributions from society members are welcome: content fixes, UI work and bug fixes all help.
 
 1. Open an issue (or comment on an existing one) describing the change.
 2. Branch from `main` using the existing conventions: `feature/<name>`, `fix/<name>`.
-3. Make the change, run the relevant build, and keep the existing component/query patterns:
-   - TypeScript everywhere; functional React components;
-   - Tailwind utilities plus the tokens and component styles in `apps/landing/src/app/globals.css`, rather than new CSS files;
-   - Firestore reads through the helpers in `apps/landing/src/lib/content.ts` and `apps/landing/src/lib/certificates.ts` (server-only), not ad-hoc `getDocs` calls in components. Admin-panel access stays in `apps/admin/src/lib/db.ts`.
+3. Make the change, run the checks above, and keep the existing patterns: TypeScript everywhere, Tailwind with the tokens in `globals.css`, reads in `src/server/queries`, writes in `src/server/actions`.
 4. Open a pull request into `main` with a short description and screenshots for UI changes.
-
-There is currently no automated test suite or CI workflow, so a passing local build is the check to include in the PR description:
-
-```bash
-pnpm --filter landing exec tsc --noEmit
-pnpm --filter landing build
-pnpm --filter admin build
-pnpm --filter admin lint
-```
 
 ## Contact
 
