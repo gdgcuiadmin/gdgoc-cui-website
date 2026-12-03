@@ -61,7 +61,7 @@ Staff sign in with an email and password. There is no sign-up page: an admin cre
 | Images | Vercel Blob for uploads, served through Next's image optimizer |
 | Email | EmailJS for the contact form; Gmail SMTP via Nodemailer (`packages/mail`) for campaigns |
 | Certificates | `pdf-lib` for PDF generation, `xlsx` for attendee lists |
-| Hosting | Vercel |
+| Hosting | Vercel, with Vercel Web Analytics on the public pages |
 | Tooling | pnpm workspaces, TypeScript |
 
 Code layout inside `apps/web/src`:
@@ -141,7 +141,7 @@ pnpm user:add someone@example.com admin
 
 This creates the account, or gives an existing one a new password, and prints a generated password once. Pass it on privately. Running it again for the same email resets the password and signs that person out everywhere, which is also how to recover a lost password.
 
-To run it against production, see step 6 of [First-time setup](#first-time-setup).
+To run it against production, see step 7 of [First-time setup](#first-time-setup).
 
 ## Importing from Firestore
 
@@ -173,8 +173,9 @@ The app is one Vercel project with **Root Directory** `apps/web`. `apps/web/verc
 2. **Add the database.** In the project, **Storage → Create Database → Neon**, region **Singapore (aws-ap-southeast-1)**. Connect it to the project for Production, Preview and Development, and turn on a database branch per preview deployment. The integration sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED`.
 3. **Add image storage.** **Storage → Create → Blob**, connect it to all environments. This sets `BLOB_READ_WRITE_TOKEN`.
 4. **Add the remaining variables** under **Settings → Environment Variables**, for all environments: `BETTER_AUTH_SECRET` (`openssl rand -base64 32`), and `GMAIL_USER` and `GMAIL_APP_PASSWORD` if campaigns should send. Don't set `BETTER_AUTH_URL`.
-5. **Deploy** (Deployments → Redeploy, or push to the connected branch). The build creates the tables in the production database.
-6. **Load content and the first admin** from your machine. Copy the production `DATABASE_URL`, `DATABASE_URL_UNPOOLED` and `BLOB_READ_WRITE_TOKEN` into `apps/web/.env.production.local` (from the database's and the Blob store's page under **Storage**; `vercel env pull` only returns placeholders for these, because they're sensitive). Then, in a fresh terminal:
+5. **Turn on analytics.** Open **Analytics** in the project and click **Enable**. Until then the site's analytics script returns 404; nothing else breaks.
+6. **Deploy** (Deployments → Redeploy, or push to the connected branch). The build creates the tables in the production database.
+7. **Load content and the first admin** from your machine. Copy the production `DATABASE_URL`, `DATABASE_URL_UNPOOLED` and `BLOB_READ_WRITE_TOKEN` into `apps/web/.env.production.local` (from the database's and the Blob store's page under **Storage**; `vercel env pull` only returns placeholders for these, because they're sensitive). Then, in a fresh terminal:
 
    ```bash
    cd apps/web

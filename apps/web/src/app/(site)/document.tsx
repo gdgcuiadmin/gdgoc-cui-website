@@ -1,3 +1,4 @@
+import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
@@ -80,6 +81,8 @@ export default function SiteDocument({ children }: Readonly<{ children: React.Re
         <main id="main">{children}</main>
         <Footer />
         <SiteMotion />
+        {/* Vercel Web Analytics: page views for the public site only; the admin has its own layout without it. */}
+        <Analytics />
       </body>
     </html>
   );
