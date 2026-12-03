@@ -16,6 +16,7 @@ export async function POST(request: Request) {
     if (blobEnabled()) {
       const body = (await request.json()) as HandleUploadBody;
       const result = await handleUpload({
+        token: process.env.BLOB_READ_WRITE_TOKEN,
         body,
         request,
         onBeforeGenerateToken: async (pathname, clientPayload) => {

@@ -23,7 +23,9 @@ export async function storeImage(file: Blob, target: UploadTarget): Promise<stri
   const pathname = `${UPLOAD_TARGETS[target].folder}/${randomUUID()}.${EXTENSIONS[file.type]}`;
 
   if (blobEnabled()) {
-    const blob = await put(pathname, file, { access: "public", contentType: file.type });
+    // The token is passed on purpose: without it the SDK prefers a Vercel OIDC token when it can find one
+    // (e.g. after `vercel link`), which fails for environments the store doesn't allow.
+    const blob = await put(pathname, file, { access: "public", contentType: file.type, token: process.env.BLOB_READ_WRITE_TOKEN });
     return blob.url;
   }
   if (!localStorageAllowed()) throw new Error("Uploads need a Vercel Blob store. Connect one to the project to set BLOB_READ_WRITE_TOKEN.");
