@@ -7,7 +7,8 @@ import WhoWeAre from "@/components/home/WhoWeAre";
 import { getEvents, getPhotos, getResources } from "@/lib/content";
 import { formatEventDate } from "@/lib/dates";
 
-export const revalidate = 60;
+// Admin edits revalidate this page. The timer moves events from upcoming to past when their day ends.
+export const revalidate = 300;
 
 export default async function HomePage() {
   const [events, photos, resources] = await Promise.all([getEvents(), getPhotos(), getResources()]);

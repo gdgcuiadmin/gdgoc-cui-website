@@ -6,7 +6,8 @@ import { sizedImage } from "@/lib/images";
 import { blurPlaceholder } from "@/lib/image-blur";
 import { getLead, getMembers, type Lead, type Member } from "@/lib/content";
 
-export const revalidate = 60;
+// Every team edit calls revalidatePath("/team"). The timer only catches changes made straight in the database.
+export const revalidate = 86400;
 
 export const metadata: Metadata = {
   title: "Team",

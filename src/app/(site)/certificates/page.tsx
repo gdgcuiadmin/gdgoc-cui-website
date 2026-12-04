@@ -3,7 +3,8 @@ import CertificateFinder from "@/components/certificates/CertificateFinder";
 import PageHero from "@/components/site/PageHero";
 import { listCertificateEvents } from "@/lib/certificates";
 
-export const revalidate = 60;
+// Every certificate edit calls revalidatePath("/certificates"). The timer only catches changes made straight in the database.
+export const revalidate = 86400;
 
 export const metadata: Metadata = {
   title: "Certificates",
