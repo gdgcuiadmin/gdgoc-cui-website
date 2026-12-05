@@ -23,13 +23,13 @@ This repository contains the society's web presence: one Next.js app that serves
 
 ### Public pages
 
-| Route | Contents |
-| --- | --- |
-| `/` | Hero, about, events, gallery, resources and contact section |
-| `/team` | Lead profile plus the current team members |
-| `/contact` | Contact form (sends through EmailJS) and social links |
+| Route           | Contents                                                                                                |
+| --------------- | ------------------------------------------------------------------------------------------------------- |
+| `/`             | Hero, about, events, gallery, resources and contact section                                             |
+| `/team`         | Lead profile plus the current team members                                                              |
+| `/contact`      | Contact form (sends through EmailJS) and social links                                                   |
 | `/certificates` | Attendees find themselves in an event's attendee list by email and download a generated PDF certificate |
-| `/hackathon` | Standalone page for the GDG COMSATS Hackathon 2026 |
+| `/hackathon`    | Standalone page for the GDG COMSATS Hackathon 2026                                                      |
 
 Content is read from Postgres on the server, so pages arrive already filled in. Saving in the admin panel refreshes the affected pages straight away. The gallery and resources sections stay hidden until they have content.
 
@@ -49,18 +49,18 @@ Staff sign in with Google. Only emails on the allowlist get in: an admin adds pe
 
 ## Tech stack
 
-| Layer | Choice |
-| --- | --- |
-| Framework | Next.js 15 (App Router), React 19 |
-| UI | Tailwind CSS 4; shadcn/ui components in the admin panel |
-| Animation | GSAP + ScrollTrigger, Lenis, WebGL 2 |
-| Database | Postgres (Neon in production, Docker locally) through Drizzle ORM |
-| Auth | Better Auth (Google in production, email and password locally), roles `admin` and `editor` |
-| Images | Vercel Blob for uploads, served through Next's image optimizer |
-| Email | EmailJS for the contact form; Gmail SMTP via Nodemailer (`src/lib/mail`, `src/server/smtp.ts`) for campaigns |
-| Certificates | `pdf-lib` for PDF generation, `xlsx` for attendee lists |
-| Hosting | Vercel, with Vercel Web Analytics on the public pages |
-| Tooling | pnpm, TypeScript |
+| Layer        | Choice                                                                                                       |
+| ------------ | ------------------------------------------------------------------------------------------------------------ |
+| Framework    | Next.js 15 (App Router), React 19                                                                            |
+| UI           | Tailwind CSS 4; shadcn/ui components in the admin panel                                                      |
+| Animation    | GSAP + ScrollTrigger, Lenis, WebGL 2                                                                         |
+| Database     | Postgres (Neon in production, Docker locally) through Drizzle ORM                                            |
+| Auth         | Better Auth (Google in production, email and password locally), roles `admin` and `editor`                   |
+| Images       | Vercel Blob for uploads, served through Next's image optimizer                                               |
+| Email        | EmailJS for the contact form; Gmail SMTP via Nodemailer (`src/lib/mail`, `src/server/smtp.ts`) for campaigns |
+| Certificates | `pdf-lib` for PDF generation, `xlsx` for attendee lists                                                      |
+| Hosting      | Vercel, with Vercel Web Analytics on the public pages                                                        |
+| Tooling      | pnpm, TypeScript                                                                                             |
 
 Code layout:
 
@@ -73,7 +73,7 @@ Code layout:
 
 ### Prerequisites
 
-- **Node.js 20** or newer
+- **Node.js 20.19+** (or 22.12+), as required by Oxfmt
 - **pnpm 10** (pinned as `pnpm@10.12.4` in `package.json`)
 - **Docker**, for the local Postgres (or any Postgres you already run)
 
@@ -112,24 +112,36 @@ Commit the generated migration with the schema change. Vercel applies pending mi
 There is no automated test suite yet. Before opening a pull request:
 
 ```bash
+pnpm fmt:check
 pnpm typecheck
 pnpm build
 ```
+
+### Formatting
+
+Formatting is handled by [Oxfmt](https://oxc.rs/docs/guide/usage/formatter), configured in `.oxfmtrc.json`. It formats TypeScript, CSS, JSON and Markdown, sorts imports, and sorts Tailwind classes (using `globals.css` for the public site and `admin.css` for the admin panel).
+
+```bash
+pnpm fmt        # write changes
+pnpm fmt:check  # verify, for before a pull request
+```
+
+VS Code and Cursor users get format-on-save after installing the recommended Oxc extension; the workspace settings are in `.vscode`.
 
 ## Environment variables
 
 `.env.example` lists every variable with a comment. In short:
 
-| Variable | Locally | On Vercel |
-| --- | --- | --- |
-| `DATABASE_URL`, `DATABASE_URL_UNPOOLED` | the Docker URL; unpooled not needed | set by the Neon integration |
-| `APP_ENV` | `dev` | leave unset (`prod`) |
-| `BETTER_AUTH_SECRET` | any random string | `openssl rand -base64 32`, set by hand, the same for all environments |
-| `BETTER_AUTH_URL` | `http://localhost:3000` | leave unset |
-| `BLOB_READ_WRITE_TOKEN` | leave empty | set by connecting a Blob store |
-| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | only to test campaigns | set by hand to send campaigns |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | only to try Google sign-in | set by hand |
-| `FIREBASE_*` | only for the Firestore import | not needed |
+| Variable                                   | Locally                             | On Vercel                                                             |
+| ------------------------------------------ | ----------------------------------- | --------------------------------------------------------------------- |
+| `DATABASE_URL`, `DATABASE_URL_UNPOOLED`    | the Docker URL; unpooled not needed | set by the Neon integration                                           |
+| `APP_ENV`                                  | `dev`                               | leave unset (`prod`)                                                  |
+| `BETTER_AUTH_SECRET`                       | any random string                   | `openssl rand -base64 32`, set by hand, the same for all environments |
+| `BETTER_AUTH_URL`                          | `http://localhost:3000`             | leave unset                                                           |
+| `BLOB_READ_WRITE_TOKEN`                    | leave empty                         | set by connecting a Blob store                                        |
+| `GMAIL_USER`, `GMAIL_APP_PASSWORD`         | only to test campaigns              | set by hand to send campaigns                                         |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | only to try Google sign-in          | set by hand                                                           |
+| `FIREBASE_*`                               | only for the Firestore import       | not needed                                                            |
 
 ## Staff accounts
 
