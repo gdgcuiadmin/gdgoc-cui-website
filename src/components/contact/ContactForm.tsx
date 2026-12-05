@@ -3,19 +3,10 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
 import { ArrowIcon } from "@/components/ui/Icons";
-import { initEmailJS, sendAutoReply, sendContactEmail } from "@/lib/emailjs";
+import { contactSchema, type ContactValues } from "@/lib/contact";
 import { LINKS } from "@/lib/links";
-
-const contactSchema = z.object({
-  name: z.string().trim().min(2, "Tell us your name."),
-  email: z.email("That email doesn't look right. Check it and try again."),
-  subject: z.string().trim().min(3, "Add a short subject so we know what it's about."),
-  message: z.string().trim().min(10, "Write a little more, at least a sentence."),
-});
-
-type ContactValues = z.infer<typeof contactSchema>;
+import { sendContactMessage } from "@/server/actions/contact";
 
 const EMPTY: ContactValues = { name: "", email: "", subject: "", message: "" };
 
@@ -36,13 +27,11 @@ export default function ContactForm() {
 
   const submit = async (values: ContactValues) => {
     setStatus("idle");
-    initEmailJS();
-    const result = await sendContactEmail(values);
-    if (!result.success) {
+    const result = await sendContactMessage(values).catch(() => ({ ok: false }));
+    if (!result.ok) {
       setStatus("failed");
       return;
     }
-    await sendAutoReply(values.email, values.name);
     reset(EMPTY);
     setStatus("sent");
   };
