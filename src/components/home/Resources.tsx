@@ -2,7 +2,11 @@ import { ArrowOutIcon } from "@/components/ui/Icons";
 import type { Resource } from "@/lib/content";
 
 export default function Resources({ resources }: { resources: Resource[] }) {
-  const groups = resources.reduce((map, resource) => map.set(resource.category, [...(map.get(resource.category) ?? []), resource]), new Map<string, Resource[]>());
+  const groups = resources.reduce(
+    (map, resource) =>
+      map.set(resource.category, [...(map.get(resource.category) ?? []), resource]),
+    new Map<string, Resource[]>(),
+  );
   return (
     <section id="resources" className="resources tone-green" aria-labelledby="resources-title">
       <div className="wrap resources-layout">
@@ -21,7 +25,12 @@ export default function Resources({ resources }: { resources: Resource[] }) {
               <ul data-reveal="stagger">
                 {items.map((resource) => (
                   <li key={resource.id}>
-                    <a className="resource-row" href={resource.url} target="_blank" rel="noreferrer">
+                    <a
+                      className="resource-row"
+                      href={resource.url}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
                       <span className="resource-name">{resource.name}</span>
                       <span className="resource-detail">{resource.description}</span>
                       <ArrowOutIcon className="resource-arrow" />

@@ -1,9 +1,11 @@
 import "server-only";
 import { revalidatePath } from "next/cache";
 import type { z } from "zod";
+
 import type { ActionResult } from "@/lib/admin/action-result";
-import { AuthError, requireRole, type StaffSession } from "./session";
+
 import type { StaffRole } from "./permissions";
+import { AuthError, requireRole, type StaffSession } from "./session";
 
 export class ActionError extends Error {
   constructor(
@@ -43,16 +45,26 @@ function describeDatabaseError(error: unknown): string | null {
  * Runs an admin mutation: checks the caller's role first (the real security boundary),
  * then turns any failure into a message the form can show.
  */
-export async function runAction<T>(role: StaffRole, fn: (session: StaffSession) => Promise<T>): Promise<ActionResult<T>> {
+export async function runAction<T>(
+  role: StaffRole,
+  fn: (session: StaffSession) => Promise<T>,
+): Promise<ActionResult<T>> {
   try {
     const session = await requireRole(role);
     return { ok: true, data: await fn(session) };
   } catch (error) {
-    if (error instanceof ActionError) return { ok: false, error: error.message, fieldErrors: error.fieldErrors };
+    if (error instanceof ActionError)
+      return { ok: false, error: error.message, fieldErrors: error.fieldErrors };
     if (error instanceof AuthError) return { ok: false, error: error.message };
     const known = describeDatabaseError(error);
     if (known) return { ok: false, error: known };
-    console.error(JSON.stringify({ msg: "admin action failed", error: String(error), cause: String((error as { cause?: unknown })?.cause ?? "") }));
+    console.error(
+      JSON.stringify({
+        msg: "admin action failed",
+        error: String(error),
+        cause: String((error as { cause?: unknown })?.cause ?? ""),
+      }),
+    );
     return { ok: false, error: "Something went wrong. Try again." };
   }
 }

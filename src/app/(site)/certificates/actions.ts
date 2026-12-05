@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+
 import { findCertificate, type CertificateMatch } from "@/lib/certificates";
 
 const lookupSchema = z.object({
@@ -8,7 +9,10 @@ const lookupSchema = z.object({
   email: z.email().max(254),
 });
 
-export type LookupResult = { kind: "found"; match: CertificateMatch } | { kind: "missing" } | { kind: "invalid" };
+export type LookupResult =
+  | { kind: "found"; match: CertificateMatch }
+  | { kind: "missing" }
+  | { kind: "invalid" };
 
 export async function lookupCertificate(input: unknown): Promise<LookupResult> {
   const parsed = lookupSchema.safeParse(input);

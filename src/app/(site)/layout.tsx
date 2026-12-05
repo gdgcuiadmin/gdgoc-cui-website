@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+
 import SiteDocument, { siteMetadata, siteViewport } from "./document";
 
 export const metadata: Metadata = siteMetadata;

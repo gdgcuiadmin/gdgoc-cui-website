@@ -27,25 +27,150 @@ const flat = (depth: number) => [depth, depth, depth, depth] as const;
 
 // Listed ground-up: the order the gate builds itself in.
 export const SLABS: readonly Slab[] = [
-  { id: "plinth-left-outer", points: [[563, 1786], [742, 1784], [680, 2239], [483, 2242]], depths: flat(FRONT), scatterColor: "yellow" },
-  { id: "plinth-left-inner", points: [[760, 1796], [907, 1818], [876, 2226], [710, 2228]], depths: [FRONT, BACK, BACK, FRONT], scatterColor: "green" },
-  { id: "plinth-right-inner", points: [[2098, 1804], [2235, 1775], [2293, 2207], [2140, 2208]], depths: [BACK, FRONT, FRONT, BACK], scatterColor: "red" },
-  { id: "plinth-right-outer", points: [[2250, 1768], [2409, 1766], [2486, 2224], [2316, 2226]], depths: flat(FRONT), scatterColor: "blue" },
-  { id: "wall-left", points: [[937, 462], [1037, 660], [915, 1768], [773, 1740]], depths: [FRONT, BACK, BACK, FRONT], scatterColor: "blue" },
-  { id: "wall-right", points: [[2043, 477], [2226, 1731], [2100, 1764], [1955, 667]], depths: [FRONT, FRONT, BACK, BACK], scatterColor: "yellow" },
-  { id: "pillar-left", points: [[876, 32], [979, 30], [745, 1737], [563, 1739]], depths: flat(FRONT), scatterColor: "red" },
-  { id: "pillar-right", points: [[2003, 13], [2081, 14], [2395, 1734], [2241, 1736]], depths: flat(FRONT), scatterColor: "green" },
-  { id: "wing-left", points: [[609, 373], [715, 372], [365, 2310], [192, 2315]], depths: flat(WING), scatterColor: "green" },
-  { id: "wing-right", points: [[2226, 356], [2332, 358], [2789, 2287], [2616, 2286]], depths: flat(WING), scatterColor: "red" },
-  { id: "beam-under", points: [[949, 454], [2042, 441], [1952, 639], [1043, 634]], depths: [FRONT, FRONT, BACK, BACK], scatterColor: "yellow" },
-  { id: "beam-top", points: [[1001, 22], [1986, 11], [2035, 401], [951, 409]], depths: flat(FRONT), scatterColor: "blue" },
+  {
+    id: "plinth-left-outer",
+    points: [
+      [563, 1786],
+      [742, 1784],
+      [680, 2239],
+      [483, 2242],
+    ],
+    depths: flat(FRONT),
+    scatterColor: "yellow",
+  },
+  {
+    id: "plinth-left-inner",
+    points: [
+      [760, 1796],
+      [907, 1818],
+      [876, 2226],
+      [710, 2228],
+    ],
+    depths: [FRONT, BACK, BACK, FRONT],
+    scatterColor: "green",
+  },
+  {
+    id: "plinth-right-inner",
+    points: [
+      [2098, 1804],
+      [2235, 1775],
+      [2293, 2207],
+      [2140, 2208],
+    ],
+    depths: [BACK, FRONT, FRONT, BACK],
+    scatterColor: "red",
+  },
+  {
+    id: "plinth-right-outer",
+    points: [
+      [2250, 1768],
+      [2409, 1766],
+      [2486, 2224],
+      [2316, 2226],
+    ],
+    depths: flat(FRONT),
+    scatterColor: "blue",
+  },
+  {
+    id: "wall-left",
+    points: [
+      [937, 462],
+      [1037, 660],
+      [915, 1768],
+      [773, 1740],
+    ],
+    depths: [FRONT, BACK, BACK, FRONT],
+    scatterColor: "blue",
+  },
+  {
+    id: "wall-right",
+    points: [
+      [2043, 477],
+      [2226, 1731],
+      [2100, 1764],
+      [1955, 667],
+    ],
+    depths: [FRONT, FRONT, BACK, BACK],
+    scatterColor: "yellow",
+  },
+  {
+    id: "pillar-left",
+    points: [
+      [876, 32],
+      [979, 30],
+      [745, 1737],
+      [563, 1739],
+    ],
+    depths: flat(FRONT),
+    scatterColor: "red",
+  },
+  {
+    id: "pillar-right",
+    points: [
+      [2003, 13],
+      [2081, 14],
+      [2395, 1734],
+      [2241, 1736],
+    ],
+    depths: flat(FRONT),
+    scatterColor: "green",
+  },
+  {
+    id: "wing-left",
+    points: [
+      [609, 373],
+      [715, 372],
+      [365, 2310],
+      [192, 2315],
+    ],
+    depths: flat(WING),
+    scatterColor: "green",
+  },
+  {
+    id: "wing-right",
+    points: [
+      [2226, 356],
+      [2332, 358],
+      [2789, 2287],
+      [2616, 2286],
+    ],
+    depths: flat(WING),
+    scatterColor: "red",
+  },
+  {
+    id: "beam-under",
+    points: [
+      [949, 454],
+      [2042, 441],
+      [1952, 639],
+      [1043, 634],
+    ],
+    depths: [FRONT, FRONT, BACK, BACK],
+    scatterColor: "yellow",
+  },
+  {
+    id: "beam-top",
+    points: [
+      [1001, 22],
+      [1986, 11],
+      [2035, 401],
+      [951, 409],
+    ],
+    depths: flat(FRONT),
+    scatterColor: "blue",
+  },
 ];
 
 export const BEAM_TOP_ID = "beam-top";
 
 // The space you walk through, at the back of the passage.
 export const PORTAL: readonly Point[] = [
-  [1043, 636], [1953, 640], [2100, 1764], [2140, 2208], [876, 2226], [915, 1768],
+  [1043, 636],
+  [1953, 640],
+  [2100, 1764],
+  [2140, 2208],
+  [876, 2226],
+  [915, 1768],
 ];
 
 export interface Bar {
@@ -72,7 +197,8 @@ export const GOOGLE_HEX: Record<GoogleColor, string> = {
   green: "#34a853",
 };
 
-export const pointsAttr = (points: readonly Point[]) => points.map(([x, y]) => `${x},${y}`).join(" ");
+export const pointsAttr = (points: readonly Point[]) =>
+  points.map(([x, y]) => `${x},${y}`).join(" ");
 
 export const centroid = (points: readonly Point[]): Point => {
   const sum = points.reduce(([ax, ay], [x, y]) => [ax + x, ay + y], [0, 0]);

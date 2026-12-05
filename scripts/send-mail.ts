@@ -8,7 +8,9 @@
 import { readFile } from "node:fs/promises";
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
+
 import * as v from "valibot";
+
 import {
   ContentSchema,
   DEFAULT_SENDER,
@@ -42,7 +44,9 @@ function fail(message: string): never {
 async function main() {
   const [csvPath] = positionals;
   if (!csvPath || !values.subject || !values.body) {
-    fail("Usage: pnpm mail:send <recipients.csv> --subject <text> --body <file> [--from-name] [--from-email] [--reply-to] [--send]");
+    fail(
+      "Usage: pnpm mail:send <recipients.csv> --subject <text> --body <file> [--from-name] [--from-email] [--reply-to] [--send]",
+    );
   }
 
   const content = v.safeParse(ContentSchema, {

@@ -1,6 +1,7 @@
 import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+
 import "./globals.css";
 import Footer from "@/components/site/Footer";
 import Nav from "@/components/site/Nav";
@@ -53,7 +54,11 @@ export const siteMetadata: Metadata = {
     locale: "en_US",
     type: "website",
   },
-  twitter: { card: "summary_large_image", title: "GDG on Campus COMSATS Lahore", description: DESCRIPTION },
+  twitter: {
+    card: "summary_large_image",
+    title: "GDG on Campus COMSATS Lahore",
+    description: DESCRIPTION,
+  },
   robots: { index: true, follow: true },
   alternates: { canonical: SITE_URL },
   category: "technology",

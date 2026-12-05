@@ -1,8 +1,14 @@
 import "server-only";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+
+import {
+  BUILD_CITY_FONT_PATH,
+  buildCertificatePdf,
+  certificateFileName,
+} from "@/lib/certificate-pdf";
 import type { Attachment } from "@/lib/mail";
-import { BUILD_CITY_FONT_PATH, buildCertificatePdf, certificateFileName } from "@/lib/certificate-pdf";
+
 import { localUploadFile } from "./storage";
 
 // Builds certificate PDFs on the server, to attach to campaign emails. It's the same drawing as the
@@ -25,7 +31,8 @@ const MAX_TEMPLATES = 4;
 async function readTemplate(templateUrl: string): Promise<Uint8Array> {
   const local = localUploadFile(templateUrl);
   if (local) return new Uint8Array(await readFile(local));
-  if (!templateUrl.startsWith("https://")) throw new Error("The certificate template isn't a stored image.");
+  if (!templateUrl.startsWith("https://"))
+    throw new Error("The certificate template isn't a stored image.");
   const response = await fetch(templateUrl);
   if (!response.ok) throw new Error(`The certificate template didn't load (${response.status}).`);
   return new Uint8Array(await response.arrayBuffer());
@@ -48,7 +55,19 @@ export interface CertificateSource {
 }
 
 /** The attendee's certificate as an email attachment. */
-export async function certificateAttachment(source: CertificateSource, name: string): Promise<Attachment> {
-  const pdf = await buildCertificatePdf({ template: await loadTemplate(source.templateUrl), name, eventTitle: source.eventTitle, loadFont });
-  return { filename: certificateFileName(name), contentType: "application/pdf", contentBase64: Buffer.from(pdf).toString("base64") };
+export async function certificateAttachment(
+  source: CertificateSource,
+  name: string,
+): Promise<Attachment> {
+  const pdf = await buildCertificatePdf({
+    template: await loadTemplate(source.templateUrl),
+    name,
+    eventTitle: source.eventTitle,
+    loadFont,
+  });
+  return {
+    filename: certificateFileName(name),
+    contentType: "application/pdf",
+    contentBase64: Buffer.from(pdf).toString("base64"),
+  };
 }

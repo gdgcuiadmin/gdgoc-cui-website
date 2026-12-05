@@ -2,16 +2,28 @@
 
 import { X } from "lucide-react";
 import { useState } from "react";
+
 import { Badge } from "@/components/admin/ui/badge";
 import { Input } from "@/components/admin/ui/input";
 
 // Type a tag and press Enter or comma to add it; Backspace on an empty input removes the last one.
-export default function TagsField({ id, value, onChange, max = 12 }: { id?: string; value: string[]; onChange: (tags: string[]) => void; max?: number }) {
+export default function TagsField({
+  id,
+  value,
+  onChange,
+  max = 12,
+}: {
+  id?: string;
+  value: string[];
+  onChange: (tags: string[]) => void;
+  max?: number;
+}) {
   const [draft, setDraft] = useState("");
 
   const add = (raw: string) => {
     const tag = raw.trim().replace(/,$/, "").trim();
-    if (!tag || value.some((t) => t.toLowerCase() === tag.toLowerCase()) || value.length >= max) return;
+    if (!tag || value.some((t) => t.toLowerCase() === tag.toLowerCase()) || value.length >= max)
+      return;
     onChange([...value, tag]);
   };
 
@@ -23,7 +35,12 @@ export default function TagsField({ id, value, onChange, max = 12 }: { id?: stri
             <li key={tag}>
               <Badge variant="secondary" className="gap-1 pr-1">
                 {tag}
-                <button type="button" className="rounded-sm p-0.5 hover:bg-foreground/10" onClick={() => onChange(value.filter((t) => t !== tag))} aria-label={`Remove ${tag}`}>
+                <button
+                  type="button"
+                  className="rounded-sm p-0.5 hover:bg-foreground/10"
+                  onClick={() => onChange(value.filter((t) => t !== tag))}
+                  aria-label={`Remove ${tag}`}
+                >
                   <X className="size-3" />
                 </button>
               </Badge>

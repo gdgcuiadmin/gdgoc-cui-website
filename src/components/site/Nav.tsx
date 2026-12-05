@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+
 import GdgMark from "@/components/ui/GdgMark";
 import { CloseIcon } from "@/components/ui/Icons";
 import { LINKS, NAV_ITEMS } from "@/lib/links";
+
 import TransitionLink from "./TransitionLink";
 
 const HIDE_AFTER_PX = 120;
@@ -61,9 +63,17 @@ export default function Nav() {
   const isCurrent = (href: string) => (href.startsWith("/#") ? false : pathname === href);
 
   return (
-    <header className="site-header" data-hidden={hidden && !menuOpen ? "" : undefined} data-scrolled={scrolled ? "" : undefined}>
+    <header
+      className="site-header"
+      data-hidden={hidden && !menuOpen ? "" : undefined}
+      data-scrolled={scrolled ? "" : undefined}
+    >
       <div className="site-header-bar wrap">
-        <TransitionLink href="/" className="site-logo" aria-label="GDG on Campus COMSATS Lahore, home">
+        <TransitionLink
+          href="/"
+          className="site-logo"
+          aria-label="GDG on Campus COMSATS Lahore, home"
+        >
           <GdgMark className="site-logo-mark" />
           <span className="site-logo-text">
             <span>GDG on Campus</span>
@@ -75,7 +85,10 @@ export default function Nav() {
           <ul>
             {NAV_ITEMS.map((item) => (
               <li key={item.href}>
-                <TransitionLink href={item.href} aria-current={isCurrent(item.href) ? "page" : undefined}>
+                <TransitionLink
+                  href={item.href}
+                  aria-current={isCurrent(item.href) ? "page" : undefined}
+                >
                   {item.label}
                 </TransitionLink>
               </li>
@@ -99,10 +112,22 @@ export default function Nav() {
       </div>
 
       {menuOpen && (
-        <div ref={menuRef} id="site-menu" className="site-menu tone-ink" role="dialog" aria-modal="true" aria-label="Menu">
+        <div
+          ref={menuRef}
+          id="site-menu"
+          className="site-menu tone-ink"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menu"
+        >
           <div className="site-header-bar wrap">
             <span className="label">Menu</span>
-            <button type="button" className="site-menu-close" onClick={() => setMenuOpen(false)} aria-label="Close menu">
+            <button
+              type="button"
+              className="site-menu-close"
+              onClick={() => setMenuOpen(false)}
+              aria-label="Close menu"
+            >
               <CloseIcon />
             </button>
           </div>

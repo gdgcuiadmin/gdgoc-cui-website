@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+
 import PageHero from "@/components/site/PageHero";
 import { ArrowOutIcon } from "@/components/ui/Icons";
-import { sizedImage } from "@/lib/images";
-import { blurPlaceholder } from "@/lib/image-blur";
 import { getLead, getMembers, type Lead, type Member } from "@/lib/content";
+import { blurPlaceholder } from "@/lib/image-blur";
+import { sizedImage } from "@/lib/images";
 
 // Every team edit calls revalidatePath("/team"). The timer only catches changes made straight in the database.
 export const revalidate = 86400;
@@ -14,7 +15,12 @@ export const metadata: Metadata = {
   description: "The students who run GDG on Campus COMSATS Lahore.",
 };
 
-const MEMBER_TONES = ["var(--color-blue)", "var(--color-red)", "var(--color-yellow)", "var(--color-green)"] as const;
+const MEMBER_TONES = [
+  "var(--color-blue)",
+  "var(--color-red)",
+  "var(--color-yellow)",
+  "var(--color-green)",
+] as const;
 
 const initials = (name: string) =>
   name
@@ -27,9 +33,18 @@ const initials = (name: string) =>
 function MemberCard({ member, index }: { member: Member; index: number }) {
   return (
     <li className="member">
-      <div className="member-photo slab" style={{ background: MEMBER_TONES[index % MEMBER_TONES.length] }}>
+      <div
+        className="member-photo slab"
+        style={{ background: MEMBER_TONES[index % MEMBER_TONES.length] }}
+      >
         {member.imageUrl ? (
-          <img src={sizedImage(member.imageUrl, 640)} alt={`Portrait of ${member.name}`} loading="lazy" decoding="async" data-reveal="slab" />
+          <img
+            src={sizedImage(member.imageUrl, 640)}
+            alt={`Portrait of ${member.name}`}
+            loading="lazy"
+            decoding="async"
+            data-reveal="slab"
+          />
         ) : (
           <span className="member-initials" aria-hidden="true">
             {initials(member.name)}
@@ -43,7 +58,13 @@ function MemberCard({ member, index }: { member: Member; index: number }) {
         <ul className="member-links">
           {member.links.map((link) => (
             <li key={link.href}>
-              <a className="link-underline" href={link.href} target="_blank" rel="noreferrer" aria-label={`${member.name} on ${link.label}`}>
+              <a
+                className="link-underline"
+                href={link.href}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={`${member.name} on ${link.label}`}
+              >
                 {link.label}
               </a>
             </li>
@@ -77,7 +98,7 @@ async function LeadSection({ lead }: { lead: Lead }) {
         </div>
         <div className="lead-text">
           <p className="label">{lead.position}</p>
-          <h2 id="lead-title" className="text-h1 mt-3" data-reveal="lines">
+          <h2 id="lead-title" className="mt-3 text-h1" data-reveal="lines">
             {lead.name}
           </h2>
           {intro && (
@@ -104,7 +125,10 @@ export default async function TeamPage() {
   return (
     <>
       <PageHero tone="green" label="The team" title="The people who run it.">
-        <p className="text-lead max-w-[42ch]">Every event, every certificate and this website are made by students who give up their evenings to do it.</p>
+        <p className="max-w-[42ch] text-lead">
+          Every event, every certificate and this website are made by students who give up their
+          evenings to do it.
+        </p>
       </PageHero>
 
       {lead && <LeadSection lead={lead} />}
@@ -121,7 +145,9 @@ export default async function TeamPage() {
               ))}
             </ul>
           ) : (
-            <p className="text-lead mt-10 max-w-[40ch]">The team list is being updated for this semester. Check back soon.</p>
+            <p className="mt-10 max-w-[40ch] text-lead">
+              The team list is being updated for this semester. Check back soon.
+            </p>
           )}
         </div>
       </section>

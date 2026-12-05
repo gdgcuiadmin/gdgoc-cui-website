@@ -1,9 +1,10 @@
 "use client";
 
 import { useRef, useState } from "react";
+
 import { CloseIcon } from "@/components/ui/Icons";
-import { imageSrcSet, sizedImage } from "@/lib/images";
 import type { Photo } from "@/lib/content";
+import { imageSrcSet, sizedImage } from "@/lib/images";
 
 const FIRST_BATCH = 9;
 const TILE_WIDTHS = [480, 800, 1200] as const;
@@ -32,7 +33,12 @@ export default function Gallery({ photos }: { photos: Photo[] }) {
         <ul className="gallery-grid">
           {visible.map((photo, index) => (
             <li key={photo.id} className="gallery-tile" data-shape={index % 5}>
-              <button type="button" className="gallery-button slab" onClick={() => show(photo.id)} aria-haspopup="dialog">
+              <button
+                type="button"
+                className="gallery-button slab"
+                onClick={() => show(photo.id)}
+                aria-haspopup="dialog"
+              >
                 <img
                   src={sizedImage(photo.imageUrl, 800)}
                   srcSet={imageSrcSet(photo.imageUrl, TILE_WIDTHS)}
@@ -43,7 +49,9 @@ export default function Gallery({ photos }: { photos: Photo[] }) {
                   decoding="async"
                 />
               </button>
-              {(photo.title || photo.eventTitle) && <p className="gallery-caption label">{photo.eventTitle ?? photo.title}</p>}
+              {(photo.title || photo.eventTitle) && (
+                <p className="gallery-caption label">{photo.eventTitle ?? photo.title}</p>
+              )}
             </li>
           ))}
         </ul>
@@ -54,7 +62,12 @@ export default function Gallery({ photos }: { photos: Photo[] }) {
         )}
       </div>
 
-      <dialog ref={dialogRef} className="photo-dialog" aria-label={open?.alt ?? "Photo"} onClose={() => setOpenId(null)}>
+      <dialog
+        ref={dialogRef}
+        className="photo-dialog"
+        aria-label={open?.alt ?? "Photo"}
+        onClose={() => setOpenId(null)}
+      >
         {open && (
           <figure>
             <img src={sizedImage(open.imageUrl, 1800)} alt={open.alt} />
@@ -65,7 +78,12 @@ export default function Gallery({ photos }: { photos: Photo[] }) {
             )}
           </figure>
         )}
-        <button type="button" className="event-dialog-close" onClick={() => dialogRef.current?.close()} aria-label="Close photo">
+        <button
+          type="button"
+          className="event-dialog-close"
+          onClick={() => dialogRef.current?.close()}
+          aria-label="Close photo"
+        >
           <CloseIcon />
         </button>
       </dialog>

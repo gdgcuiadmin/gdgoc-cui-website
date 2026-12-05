@@ -1,10 +1,12 @@
 import { Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+
 import PageHeader from "@/components/admin/PageHeader";
 import { Button } from "@/components/admin/ui/button";
 import { listResources } from "@/server/queries/content";
 import { requirePageRole } from "@/server/session";
+
 import ResourcesTable from "./ResourcesTable";
 
 export const metadata: Metadata = { title: "Resources" };

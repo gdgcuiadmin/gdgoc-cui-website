@@ -1,5 +1,13 @@
 // A titled group of fields: description on the left on wide screens, fields on the right.
-export default function FormSection({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {
+export default function FormSection({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description?: string;
+  children: React.ReactNode;
+}) {
   return (
     <section className="grid gap-6 border-t py-8 first:border-t-0 first:pt-0 md:grid-cols-[minmax(0,16rem)_minmax(0,1fr)] md:gap-10">
       <div>

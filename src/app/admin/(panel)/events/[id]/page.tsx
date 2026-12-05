@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+
 import PageHeader from "@/components/admin/PageHeader";
 import { getEvent } from "@/server/queries/content";
 import { requirePageRole } from "@/server/session";
+
 import EventForm from "../EventForm";
 
 export const metadata: Metadata = { title: "Edit event" };

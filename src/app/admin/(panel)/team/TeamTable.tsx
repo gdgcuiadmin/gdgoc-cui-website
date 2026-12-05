@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useOptimistic, useTransition } from "react";
 import { toast } from "sonner";
+
 import DataTable, { type ColumnDef } from "@/components/admin/DataTable";
 import RowActions from "@/components/admin/RowActions";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/admin/ui/avatar";
@@ -48,7 +49,9 @@ const columns: ColumnDef<MemberRow, unknown>[] = [
     cell: ({ row }) => (
       <div className="flex min-w-0 items-center gap-3">
         <Avatar className="size-9">
-          {row.original.imageUrl && <AvatarImage src={sizedImage(row.original.imageUrl, 96)} alt="" />}
+          {row.original.imageUrl && (
+            <AvatarImage src={sizedImage(row.original.imageUrl, 96)} alt="" />
+          )}
           <AvatarFallback className="text-xs">{initials(row.original.name)}</AvatarFallback>
         </Avatar>
         <div className="min-w-0">
@@ -62,7 +65,12 @@ const columns: ColumnDef<MemberRow, unknown>[] = [
     ),
   },
   { accessorKey: "department", header: "Department", meta: { className: "hidden md:table-cell" } },
-  { accessorKey: "orderIndex", header: "Order", cell: ({ row }) => <span className="tabular-nums">{row.original.orderIndex}</span>, meta: { className: "hidden sm:table-cell" } },
+  {
+    accessorKey: "orderIndex",
+    header: "Order",
+    cell: ({ row }) => <span className="tabular-nums">{row.original.orderIndex}</span>,
+    meta: { className: "hidden sm:table-cell" },
+  },
   {
     accessorKey: "active",
     header: "On site",
@@ -78,7 +86,14 @@ const columns: ColumnDef<MemberRow, unknown>[] = [
         editHref={`/admin/team/${row.original.id}`}
         deleteTitle={`Delete ${row.original.name}?`}
         deleteDescription={
-          row.original.isLead ? <p>They&rsquo;re the team lead. Until you mark someone else as lead, /team shows no lead section.</p> : <p>To hide them without deleting, switch off &ldquo;On site&rdquo; instead.</p>
+          row.original.isLead ? (
+            <p>
+              They&rsquo;re the team lead. Until you mark someone else as lead, /team shows no lead
+              section.
+            </p>
+          ) : (
+            <p>To hide them without deleting, switch off &ldquo;On site&rdquo; instead.</p>
+          )
         }
         onDelete={() => deleteMember(row.original.id)}
       />
@@ -87,5 +102,12 @@ const columns: ColumnDef<MemberRow, unknown>[] = [
 ];
 
 export default function TeamTable({ members }: { members: MemberRow[] }) {
-  return <DataTable columns={columns} data={members} searchPlaceholder="Search the team" empty="No team members yet." />;
+  return (
+    <DataTable
+      columns={columns}
+      data={members}
+      searchPlaceholder="Search the team"
+      empty="No team members yet."
+    />
+  );
 }

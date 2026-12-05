@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+
 import PageHeader from "@/components/admin/PageHeader";
 import { listStaff } from "@/server/queries/users";
 import { requirePageRole } from "@/server/session";
+
 import AddStaffForm from "./AddStaffForm";
 import StaffTable from "./StaffTable";
 

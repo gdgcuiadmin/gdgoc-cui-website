@@ -1,10 +1,13 @@
 import type { NextConfig } from "next";
+
 import { DEVICE_SIZES, IMAGE_SIZES } from "./src/lib/images";
 
 const nextConfig: NextConfig = {
   images: {
     // Uploads live in Vercel Blob, or under /uploads/ locally (local paths need no pattern).
-    remotePatterns: [{ protocol: "https", hostname: "*.public.blob.vercel-storage.com", pathname: "/**" }],
+    remotePatterns: [
+      { protocol: "https", hostname: "*.public.blob.vercel-storage.com", pathname: "/**" },
+    ],
     deviceSizes: DEVICE_SIZES,
     imageSizes: IMAGE_SIZES,
   },

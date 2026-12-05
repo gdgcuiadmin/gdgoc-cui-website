@@ -21,4 +21,5 @@ export type StaffRole = keyof typeof roles;
 
 export const STAFF_ROLES = ["admin", "editor"] as const satisfies readonly StaffRole[];
 
-export const isStaffRole = (value: unknown): value is StaffRole => value === "admin" || value === "editor";
+export const isStaffRole = (value: unknown): value is StaffRole =>
+  value === "admin" || value === "editor";

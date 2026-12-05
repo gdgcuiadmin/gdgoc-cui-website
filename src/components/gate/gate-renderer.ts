@@ -1,5 +1,29 @@
-import { BACK, BARS, BAR_RADIUS, BEAM_TOP_ID, FOCUS, GOOGLE_HEX, PORTAL, SLABS, VIEWBOX, type Point } from "./gate-shape";
-import { type Mat4, type Vec3, cross, dot, frustum, identity, lookAt, multiply, normalize, perspective, rotation, translation } from "./mat4";
+import {
+  BACK,
+  BARS,
+  BAR_RADIUS,
+  BEAM_TOP_ID,
+  FOCUS,
+  GOOGLE_HEX,
+  PORTAL,
+  SLABS,
+  VIEWBOX,
+  type Point,
+} from "./gate-shape";
+import {
+  type Mat4,
+  type Vec3,
+  cross,
+  dot,
+  frustum,
+  identity,
+  lookAt,
+  multiply,
+  normalize,
+  perspective,
+  rotation,
+  translation,
+} from "./mat4";
 import { WALK, approachThenDive, easeOutCubic, phase } from "./walk-phases";
 
 export type Rgb = readonly [number, number, number];
@@ -28,15 +52,23 @@ export const hexToRgb = (hex: string): Rgb => {
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 };
 
-const mixRgb = (a: Rgb, b: Rgb, t: number): Rgb => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const mixRgb = (a: Rgb, b: Rgb, t: number): Rgb => [
+  a[0] + (b[0] - a[0]) * t,
+  a[1] + (b[1] - a[1]) * t,
+  a[2] + (b[2] - a[2]) * t,
+];
 
-const at = <T,>(list: readonly T[], index: number): T => {
+const at = <T>(list: readonly T[], index: number): T => {
   const item = list[index];
   if (item === undefined) throw new Error(`Gate geometry has no item at ${index}`);
   return item;
 };
 
-const toWorld = ([x, y]: Point, depth: number): Vec3 => [(x - FOCUS[0]) * depth, -(y - FOCUS[1]) * depth, -DISTANCE * depth];
+const toWorld = ([x, y]: Point, depth: number): Vec3 => [
+  (x - FOCUS[0]) * depth,
+  -(y - FOCUS[1]) * depth,
+  -DISTANCE * depth,
+];
 
 const VERTEX_SHADER = `#version 300 es
 in vec3 a_position;
@@ -90,7 +122,14 @@ class GeometryBuilder {
 function addPrism(builder: GeometryBuilder, points: readonly Point[], depths: readonly number[]) {
   const front = points.map((p, i) => toWorld(p, depths[i] ?? 1));
   const back = points.map((p, i) => toWorld(p, (depths[i] ?? 1) * (1 + THICKNESS)));
-  const center = front.reduce<Vec3>((acc, v) => [acc[0] + v[0] / front.length, acc[1] + v[1] / front.length, acc[2] + v[2] / front.length], [0, 0, 0]);
+  const center = front.reduce<Vec3>(
+    (acc, v) => [
+      acc[0] + v[0] / front.length,
+      acc[1] + v[1] / front.length,
+      acc[2] + v[2] / front.length,
+    ],
+    [0, 0, 0],
+  );
 
   for (let i = 1; i < front.length - 1; i++) {
     builder.triangle(at(front, 0), at(front, i), at(front, i + 1), 0);
@@ -99,7 +138,12 @@ function addPrism(builder: GeometryBuilder, points: readonly Point[], depths: re
   for (let i = 0; i < front.length; i++) {
     const j = (i + 1) % front.length;
     const [fi, fj, bi, bj] = [at(front, i), at(front, j), at(back, i), at(back, j)];
-    let normal = normalize(cross([fj[0] - fi[0], fj[1] - fi[1], fj[2] - fi[2]], [bi[0] - fi[0], bi[1] - fi[1], bi[2] - fi[2]]));
+    let normal = normalize(
+      cross(
+        [fj[0] - fi[0], fj[1] - fi[1], fj[2] - fi[2]],
+        [bi[0] - fi[0], bi[1] - fi[1], bi[2] - fi[2]],
+      ),
+    );
     const outward: Vec3 = [(fi[0] + fj[0]) / 2 - center[0], (fi[1] + fj[1]) / 2 - center[1], 0];
     if (dot(normal, outward) < 0) normal = [-normal[0], -normal[1], -normal[2]];
     const light = dot(normal, LIGHT);
@@ -138,7 +182,6 @@ function addCapsule(builder: GeometryBuilder, from: Point, to: Point, depth: num
   }
 }
 
-
 export interface GateColors {
   background: Rgb;
   slab: Rgb;
@@ -168,7 +211,8 @@ export class GateRenderer {
     const builder = new GeometryBuilder();
     this.portal = builder.mesh(() => {
       const ring = PORTAL.map((p) => toWorld(p, BACK));
-      for (let i = 1; i < ring.length - 1; i++) builder.triangle(at(ring, 0), at(ring, i), at(ring, i + 1), 0);
+      for (let i = 1; i < ring.length - 1; i++)
+        builder.triangle(at(ring, 0), at(ring, i), at(ring, i + 1), 0);
     });
     SLABS.forEach((slab, index) => {
       let center: Vec3 = [0, 0, 0];
@@ -180,13 +224,20 @@ export class GateRenderer {
         id: slab.id,
         center,
         scatterColor: hexToRgb(GOOGLE_HEX[slab.scatterColor]),
-        spinAxis: normalize([Math.sin(index * 2.1), Math.cos(index * 1.3), Math.sin(index * 0.7) * 0.5]),
+        spinAxis: normalize([
+          Math.sin(index * 2.1),
+          Math.cos(index * 1.3),
+          Math.sin(index * 0.7) * 0.5,
+        ]),
         spinTurns: 0.25 + (index % 3) * 0.12,
       });
     });
     for (const bar of BARS) {
       const color = hexToRgb(GOOGLE_HEX[bar.color]);
-      this.bars.push({ ...builder.mesh(() => addCapsule(builder, bar.from, bar.to, 1 - BRACKET_LIFT)), color });
+      this.bars.push({
+        ...builder.mesh(() => addCapsule(builder, bar.from, bar.to, 1 - BRACKET_LIFT)),
+        color,
+      });
     }
 
     const vao = gl.createVertexArray();
@@ -209,7 +260,12 @@ export class GateRenderer {
   }
 
   static create(canvas: HTMLCanvasElement): GateRenderer | null {
-    const gl = canvas.getContext("webgl2", { antialias: true, alpha: false, powerPreference: "high-performance", preserveDrawingBuffer: false });
+    const gl = canvas.getContext("webgl2", {
+      antialias: true,
+      alpha: false,
+      powerPreference: "high-performance",
+      preserveDrawingBuffer: false,
+    });
     if (!gl) return null;
     return new GateRenderer(gl);
   }
@@ -229,7 +285,14 @@ export class GateRenderer {
     const focusX = frame.left + (FOCUS[0] - VIEWBOX.x) * scale;
     const focusY = frame.top + (FOCUS[1] - VIEWBOX.y) * scale;
     const atNear = NEAR / DISTANCE / scale;
-    this.projection = frustum(-focusX * atNear, (this.cssWidth - focusX) * atNear, (focusY - this.cssHeight) * atNear, focusY * atNear, NEAR, FAR);
+    this.projection = frustum(
+      -focusX * atNear,
+      (this.cssWidth - focusX) * atNear,
+      (focusY - this.cssHeight) * atNear,
+      focusY * atNear,
+      NEAR,
+      FAR,
+    );
   }
 
   // Hero: walk from the logo view, through the gate, into the blue.
@@ -238,7 +301,11 @@ export class GateRenderer {
     const scatterStep = phase(progress, WALK.scatter);
     const scatter = easeOutCubic(scatterStep);
     const tintAmount = easeOutCubic(Math.min(1, scatterStep * 4));
-    const portal = mixRgb(colors.background, colors.portal, easeOutCubic(phase(progress, WALK.portalTint)));
+    const portal = mixRgb(
+      colors.background,
+      colors.portal,
+      easeOutCubic(phase(progress, WALK.portalTint)),
+    );
     const background = mixRgb(colors.background, colors.portal, phase(progress, WALK.flood));
     const viewProjection = multiply(this.projection, translation([0, 0, camera * DISTANCE]));
 
@@ -247,7 +314,8 @@ export class GateRenderer {
     for (const slab of this.slabs) {
       const model = this.scatterMatrix(slab, scatter);
       const matrix = multiply(viewProjection, model);
-      const tint = slab.id === BEAM_TOP_ID ? colors.slab : mixRgb(colors.slab, slab.scatterColor, tintAmount);
+      const tint =
+        slab.id === BEAM_TOP_ID ? colors.slab : mixRgb(colors.slab, slab.scatterColor, tintAmount);
       this.draw(slab, matrix, tint);
       if (slab.id === BEAM_TOP_ID) for (const bar of this.bars) this.draw(bar, matrix, bar.color);
     }
@@ -259,14 +327,22 @@ export class GateRenderer {
     const turn = (1 - settle) * -FOOTER_TURN + yawRadians;
     const target: Vec3 = [0, 60, -DISTANCE * 1.16];
     const radius = DISTANCE * (1.2 + (1 - settle) * 0.35);
-    const eye: Vec3 = [target[0] + Math.sin(turn) * radius, target[1] - 420 * (1 - settle), target[2] + Math.cos(turn) * radius];
+    const eye: Vec3 = [
+      target[0] + Math.sin(turn) * radius,
+      target[1] - 420 * (1 - settle),
+      target[2] + Math.cos(turn) * radius,
+    ];
     const aspect = this.cssWidth / this.cssHeight;
-    const viewProjection = multiply(perspective(FOOTER_FOV, aspect, NEAR * 20, FAR), lookAt(eye, target, [0, 1, 0]));
+    const viewProjection = multiply(
+      perspective(FOOTER_FOV, aspect, NEAR * 20, FAR),
+      lookAt(eye, target, [0, 1, 0]),
+    );
 
     this.begin(colors.background);
     for (const slab of this.slabs) {
       this.draw(slab, viewProjection, colors.slab);
-      if (slab.id === BEAM_TOP_ID) for (const bar of this.bars) this.draw(bar, viewProjection, bar.color);
+      if (slab.id === BEAM_TOP_ID)
+        for (const bar of this.bars) this.draw(bar, viewProjection, bar.color);
     }
   }
 
@@ -283,9 +359,16 @@ export class GateRenderer {
     const isBeam = slab.id === BEAM_TOP_ID;
     const radial = normalize(isBeam ? [0, 1, 0.2] : [cx, cy * 0.8, 0]);
     const reach = amount * DISTANCE * SCATTER_REACH;
-    const offset: Vec3 = [radial[0] * reach, radial[1] * reach, amount * DISTANCE * SCATTER_TOWARD_CAMERA];
+    const offset: Vec3 = [
+      radial[0] * reach,
+      radial[1] * reach,
+      amount * DISTANCE * SCATTER_TOWARD_CAMERA,
+    ];
     const spin = rotation(slab.spinAxis, amount * slab.spinTurns * Math.PI * 2);
-    return multiply(translation([cx + offset[0], cy + offset[1], cz + offset[2]]), multiply(spin, translation([-cx, -cy, -cz])));
+    return multiply(
+      translation([cx + offset[0], cy + offset[1], cz + offset[2]]),
+      multiply(spin, translation([-cx, -cy, -cz])),
+    );
   }
 
   private begin(background: Rgb) {
@@ -308,7 +391,8 @@ function compile(gl: WebGL2RenderingContext, type: GLenum, source: string) {
   if (!shader) throw new Error("WebGL could not create a shader");
   gl.shaderSource(shader, source);
   gl.compileShader(shader);
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(`Gate shader failed: ${gl.getShaderInfoLog(shader) ?? "unknown"}`);
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS))
+    throw new Error(`Gate shader failed: ${gl.getShaderInfoLog(shader) ?? "unknown"}`);
   return shader;
 }
 
@@ -318,6 +402,7 @@ function createProgram(gl: WebGL2RenderingContext) {
   gl.attachShader(program, compile(gl, gl.VERTEX_SHADER, VERTEX_SHADER));
   gl.attachShader(program, compile(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER));
   gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(`Gate program failed: ${gl.getProgramInfoLog(program) ?? "unknown"}`);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS))
+    throw new Error(`Gate program failed: ${gl.getProgramInfoLog(program) ?? "unknown"}`);
   return program;
 }

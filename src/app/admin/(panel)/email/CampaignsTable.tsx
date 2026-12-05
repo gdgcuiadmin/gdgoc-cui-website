@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+
 import DataTable, { type ColumnDef } from "@/components/admin/DataTable";
 import { formatDateTime } from "@/components/admin/format";
 import StatusBadge from "@/components/admin/StatusBadge";
@@ -17,7 +18,11 @@ const columns: ColumnDef<CampaignListRow, unknown>[] = [
       </Link>
     ),
   },
-  { accessorKey: "status", header: "Status", cell: ({ row }) => <StatusBadge status={row.original.status} /> },
+  {
+    accessorKey: "status",
+    header: "Status",
+    cell: ({ row }) => <StatusBadge status={row.original.status} />,
+  },
   {
     id: "progress",
     accessorFn: (r) => r.sentCount / Math.max(r.totalCount, 1),
@@ -25,18 +30,31 @@ const columns: ColumnDef<CampaignListRow, unknown>[] = [
     cell: ({ row }) => (
       <span className="whitespace-nowrap tabular-nums">
         {row.original.sentCount} / {row.original.totalCount}
-        {row.original.failedCount > 0 && <span className="text-destructive"> · {row.original.failedCount} failed</span>}
+        {row.original.failedCount > 0 && (
+          <span className="text-destructive"> · {row.original.failedCount} failed</span>
+        )}
       </span>
     ),
   },
   {
     accessorKey: "createdAt",
     header: "Created",
-    cell: ({ row }) => <span className="whitespace-nowrap text-sm text-muted-foreground">{formatDateTime(row.original.createdAt)}</span>,
+    cell: ({ row }) => (
+      <span className="text-sm whitespace-nowrap text-muted-foreground">
+        {formatDateTime(row.original.createdAt)}
+      </span>
+    ),
     meta: { className: "hidden md:table-cell" },
   },
 ];
 
 export default function CampaignsTable({ campaigns }: { campaigns: CampaignListRow[] }) {
-  return <DataTable columns={columns} data={campaigns} searchPlaceholder="Search campaigns" empty="No campaigns yet." />;
+  return (
+    <DataTable
+      columns={columns}
+      data={campaigns}
+      searchPlaceholder="Search campaigns"
+      empty="No campaigns yet."
+    />
+  );
 }

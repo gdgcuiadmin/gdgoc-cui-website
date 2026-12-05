@@ -1,5 +1,6 @@
 import "server-only";
 import { and, asc, count, desc, eq, isNull } from "drizzle-orm";
+
 import { db } from "../db/client";
 import { certificateAttendees, eventCertificates, events } from "../db/schema";
 
@@ -31,14 +32,23 @@ export const listCertificateCandidates = () =>
 
 export async function getCertificate(id: string) {
   const [certificate] = await db
-    .select({ id: eventCertificates.id, eventTitle: events.title, eventDate: events.date, templateUrl: eventCertificates.templateUrl })
+    .select({
+      id: eventCertificates.id,
+      eventTitle: events.title,
+      eventDate: events.date,
+      templateUrl: eventCertificates.templateUrl,
+    })
     .from(eventCertificates)
     .innerJoin(events, eq(events.id, eventCertificates.eventId))
     .where(eq(eventCertificates.id, id))
     .limit(1);
   if (!certificate) return null;
   const attendees = await db
-    .select({ id: certificateAttendees.id, name: certificateAttendees.name, email: certificateAttendees.email })
+    .select({
+      id: certificateAttendees.id,
+      name: certificateAttendees.name,
+      email: certificateAttendees.email,
+    })
     .from(certificateAttendees)
     .where(eq(certificateAttendees.certificateId, id))
     .orderBy(asc(certificateAttendees.name));
@@ -55,11 +65,18 @@ export async function listCertificatesWithAttendees() {
     },
   });
   return certificates
-    .map(({ id, event, attendees }) => ({ id, eventTitle: event.title, eventDate: event.date, attendees }))
+    .map(({ id, event, attendees }) => ({
+      id,
+      eventTitle: event.title,
+      eventDate: event.date,
+      attendees,
+    }))
     .sort((a, b) => b.eventDate.localeCompare(a.eventDate));
 }
 
 export type CertificateRow = Awaited<ReturnType<typeof listCertificates>>[number];
 export type CertificateCandidate = Awaited<ReturnType<typeof listCertificateCandidates>>[number];
-export type CertificateWithAttendees = Awaited<ReturnType<typeof listCertificatesWithAttendees>>[number];
+export type CertificateWithAttendees = Awaited<
+  ReturnType<typeof listCertificatesWithAttendees>
+>[number];
 export type CertificateDetail = NonNullable<Awaited<ReturnType<typeof getCertificate>>>;

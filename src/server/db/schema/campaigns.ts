@@ -1,9 +1,24 @@
-import { index, integer, pgEnum, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import {
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
+
 import { user } from "./auth";
 import { eventCertificates } from "./certificates";
 import { createdAt, id, updatedAt } from "./columns";
 
-export const campaignStatus = pgEnum("campaign_status", ["draft", "sending", "paused", "completed"]);
+export const campaignStatus = pgEnum("campaign_status", [
+  "draft",
+  "sending",
+  "paused",
+  "completed",
+]);
 export const recipientStatus = pgEnum("recipient_status", ["pending", "sending", "sent", "failed"]);
 
 export const campaigns = pgTable("campaigns", {
@@ -17,7 +32,9 @@ export const campaigns = pgTable("campaigns", {
   body: text("body").notNull(),
   // Every email carries this certificate, built for the recipient's name. A certificate can't be
   // deleted while a campaign still points at it.
-  certificateId: uuid("certificate_id").references(() => eventCertificates.id, { onDelete: "restrict" }),
+  certificateId: uuid("certificate_id").references(() => eventCertificates.id, {
+    onDelete: "restrict",
+  }),
   totalCount: integer("total_count").notNull().default(0),
   sentCount: integer("sent_count").notNull().default(0),
   failedCount: integer("failed_count").notNull().default(0),
@@ -41,5 +58,8 @@ export const campaignRecipients = pgTable(
     sentAt: timestamp("sent_at", { withTimezone: true }),
     updatedAt: updatedAt(),
   },
-  (t) => [primaryKey({ columns: [t.campaignId, t.email] }), index("campaign_recipients_status_idx").on(t.campaignId, t.status)],
+  (t) => [
+    primaryKey({ columns: [t.campaignId, t.email] }),
+    index("campaign_recipients_status_idx").on(t.campaignId, t.status),
+  ],
 );

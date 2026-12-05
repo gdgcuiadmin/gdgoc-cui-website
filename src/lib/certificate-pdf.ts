@@ -16,9 +16,11 @@ export const BUILD_CITY_FONT_PATH = "/fonts/Poppins-Medium.ttf";
 
 const isBuildCityHackathon = (eventTitle?: string) => /build\s*city/i.test(eventTitle ?? "");
 
-const isPng = (bytes: Uint8Array) => bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
+const isPng = (bytes: Uint8Array) =>
+  bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
 
-export const certificateFileName = (name: string) => `certificate-${name.trim().replace(/\s+/g, "-").toLowerCase()}.pdf`;
+export const certificateFileName = (name: string) =>
+  `certificate-${name.trim().replace(/\s+/g, "-").toLowerCase()}.pdf`;
 
 export interface CertificateInput {
   /** The event's certificate image, PNG or JPEG. */
@@ -30,7 +32,12 @@ export interface CertificateInput {
 }
 
 // Puts the attendee's name across the middle of the event's certificate image.
-export async function buildCertificatePdf({ template, name, eventTitle, loadFont }: CertificateInput): Promise<Uint8Array> {
+export async function buildCertificatePdf({
+  template,
+  name,
+  eventTitle,
+  loadFont,
+}: CertificateInput): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
   const image = isPng(template) ? await pdf.embedPng(template) : await pdf.embedJpg(template);
   const { width, height } = image;
@@ -51,7 +58,9 @@ export async function buildCertificatePdf({ template, name, eventTitle, loadFont
   const maxWidth = width * NAME_MAX_WIDTH_RATIO;
   const naturalWidth = font.widthOfTextAtSize(name, startSize);
   const fontSize =
-    naturalWidth > maxWidth ? Math.max(minSize, Math.floor((maxWidth / naturalWidth) * startSize)) : startSize;
+    naturalWidth > maxWidth
+      ? Math.max(minSize, Math.floor((maxWidth / naturalWidth) * startSize))
+      : startSize;
   page.drawText(name, {
     x: (width - font.widthOfTextAtSize(name, fontSize)) / 2,
     y: height / 2 - font.heightAtSize(fontSize) / 2,

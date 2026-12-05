@@ -6,6 +6,7 @@ export function postgresUrl(url: string | undefined) {
   if (!url) return url;
   const parsed = new URL(url);
   const mode = parsed.searchParams.get("sslmode");
-  if (mode === "prefer" || mode === "require" || mode === "verify-ca") parsed.searchParams.set("sslmode", "verify-full");
+  if (mode === "prefer" || mode === "require" || mode === "verify-ca")
+    parsed.searchParams.set("sslmode", "verify-full");
   return parsed.toString();
 }

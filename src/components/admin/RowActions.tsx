@@ -2,9 +2,17 @@
 
 import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
+
 import { Button } from "@/components/admin/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/admin/ui/dropdown-menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/admin/ui/dropdown-menu";
 import type { ActionResult } from "@/lib/admin/action-result";
+
 import ConfirmAction from "./ConfirmAction";
 
 // Edit link plus a confirmed delete, for the last column of a list.

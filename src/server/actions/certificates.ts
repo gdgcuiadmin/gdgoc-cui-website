@@ -1,8 +1,14 @@
 "use server";
 
 import { and, eq, inArray } from "drizzle-orm";
-import { attendeesSchema, certificateFormSchema, templateUrl } from "@/lib/admin/certificate-schemas";
+
+import {
+  attendeesSchema,
+  certificateFormSchema,
+  templateUrl,
+} from "@/lib/admin/certificate-schemas";
 import { uuid } from "@/lib/admin/fields";
+
 import { ActionError, parse, revalidatePublic, runAction } from "../action-utils";
 import { db, type Db } from "../db/client";
 import { campaigns, certificateAttendees, eventCertificates, events } from "../db/schema";
@@ -21,7 +27,9 @@ async function insertAttendees(tx: Tx, certificateId: string, attendees: Attende
   for (let i = 0; i < unique.length; i += CHUNK) {
     const rows = await tx
       .insert(certificateAttendees)
-      .values(unique.slice(i, i + CHUNK).map((a) => ({ certificateId, name: a.name, email: a.email })))
+      .values(
+        unique.slice(i, i + CHUNK).map((a) => ({ certificateId, name: a.name, email: a.email })),
+      )
       .onConflictDoNothing()
       .returning({ id: certificateAttendees.id });
     added += rows.length;
@@ -33,9 +41,14 @@ export async function createCertificate(input: unknown) {
   return runAction("editor", async () => {
     const values = parse(certificateFormSchema, input);
     const row = await db.transaction(async (tx) => {
-      const [event] = await tx.select({ status: events.status }).from(events).where(eq(events.id, values.eventId)).limit(1);
+      const [event] = await tx
+        .select({ status: events.status })
+        .from(events)
+        .where(eq(events.id, values.eventId))
+        .limit(1);
       if (!event) throw new ActionError("That event no longer exists.");
-      if (event.status !== "completed") throw new ActionError("Certificates can only be added to completed events.");
+      if (event.status !== "completed")
+        throw new ActionError("Certificates can only be added to completed events.");
       const [created] = await tx
         .insert(eventCertificates)
         .values({ eventId: values.eventId, templateUrl: values.templateUrl })
@@ -55,7 +68,11 @@ export async function addAttendees(certificateId: string, input: unknown) {
     const id = parse(uuid, certificateId);
     const attendees = parse(attendeesSchema, input);
     const added = await db.transaction(async (tx) => {
-      const [certificate] = await tx.select({ id: eventCertificates.id }).from(eventCertificates).where(eq(eventCertificates.id, id)).limit(1);
+      const [certificate] = await tx
+        .select({ id: eventCertificates.id })
+        .from(eventCertificates)
+        .where(eq(eventCertificates.id, id))
+        .limit(1);
       if (!certificate) throw new ActionError("That certificate no longer exists.");
       return insertAttendees(tx, id, attendees);
     });
@@ -67,7 +84,11 @@ export async function removeAttendees(certificateId: string, attendeeIds: string
   return runAction("editor", async () => {
     const id = parse(uuid, certificateId);
     const ids = parse(uuid.array().min(1).max(5000), attendeeIds);
-    await db.delete(certificateAttendees).where(and(eq(certificateAttendees.certificateId, id), inArray(certificateAttendees.id, ids)));
+    await db
+      .delete(certificateAttendees)
+      .where(
+        and(eq(certificateAttendees.certificateId, id), inArray(certificateAttendees.id, ids)),
+      );
     return undefined;
   });
 }
@@ -88,9 +109,19 @@ export async function deleteCertificate(certificateId: string) {
   return runAction("editor", async () => {
     const id = parse(uuid, certificateId);
     // The database refuses too; this names the campaign so the person knows what to do.
-    const [campaign] = await db.select({ name: campaigns.name }).from(campaigns).where(eq(campaigns.certificateId, id)).limit(1);
-    if (campaign) throw new ActionError(`The campaign “${campaign.name}” emails this certificate. Delete that campaign first.`);
-    const [row] = await db.delete(eventCertificates).where(eq(eventCertificates.id, id)).returning({ id: eventCertificates.id });
+    const [campaign] = await db
+      .select({ name: campaigns.name })
+      .from(campaigns)
+      .where(eq(campaigns.certificateId, id))
+      .limit(1);
+    if (campaign)
+      throw new ActionError(
+        `The campaign “${campaign.name}” emails this certificate. Delete that campaign first.`,
+      );
+    const [row] = await db
+      .delete(eventCertificates)
+      .where(eq(eventCertificates.id, id))
+      .returning({ id: eventCertificates.id });
     if (!row) throw new ActionError("That certificate no longer exists.");
     revalidatePublic("/certificates");
     return undefined;

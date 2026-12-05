@@ -8,7 +8,11 @@ import { Badge } from "@/components/admin/ui/badge";
 import { deleteEvent } from "@/server/actions/content";
 import type { EventRow } from "@/server/queries/content";
 
-const STATUS_VARIANT = { upcoming: "default", completed: "secondary", cancelled: "outline" } as const;
+const STATUS_VARIANT = {
+  upcoming: "default",
+  completed: "secondary",
+  cancelled: "outline",
+} as const;
 
 const columns: ColumnDef<EventRow, unknown>[] = [
   {
@@ -19,7 +23,9 @@ const columns: ColumnDef<EventRow, unknown>[] = [
         <ColorDot color={row.original.color} />
         <div className="min-w-0">
           <p className="truncate font-medium">{row.original.title}</p>
-          {row.original.location && <p className="truncate text-sm text-muted-foreground">{row.original.location}</p>}
+          {row.original.location && (
+            <p className="truncate text-sm text-muted-foreground">{row.original.location}</p>
+          )}
         </div>
       </div>
     ),
@@ -27,7 +33,9 @@ const columns: ColumnDef<EventRow, unknown>[] = [
   {
     accessorKey: "date",
     header: "Date",
-    cell: ({ row }) => <span className="whitespace-nowrap tabular-nums">{formatDay(row.original.date)}</span>,
+    cell: ({ row }) => (
+      <span className="whitespace-nowrap tabular-nums">{formatDay(row.original.date)}</span>
+    ),
   },
   {
     accessorKey: "status",
@@ -44,7 +52,9 @@ const columns: ColumnDef<EventRow, unknown>[] = [
     accessorFn: (row) => row.tags.join(" "),
     header: "Tags",
     enableSorting: false,
-    cell: ({ row }) => <span className="text-sm text-muted-foreground">{row.original.tags.join(", ")}</span>,
+    cell: ({ row }) => (
+      <span className="text-sm text-muted-foreground">{row.original.tags.join(", ")}</span>
+    ),
     meta: { className: "hidden lg:table-cell" },
   },
   {
@@ -59,7 +69,10 @@ const columns: ColumnDef<EventRow, unknown>[] = [
         deleteDescription={
           <>
             <p>It disappears from the site straight away.</p>
-            <p>If this event has a certificate, the certificate and its attendee list are deleted too. Gallery photos from it stay, without the event label.</p>
+            <p>
+              If this event has a certificate, the certificate and its attendee list are deleted
+              too. Gallery photos from it stay, without the event label.
+            </p>
           </>
         }
         onDelete={() => deleteEvent(row.original.id)}
@@ -69,5 +82,12 @@ const columns: ColumnDef<EventRow, unknown>[] = [
 ];
 
 export default function EventsTable({ events }: { events: EventRow[] }) {
-  return <DataTable columns={columns} data={events} searchPlaceholder="Search events" empty="No events yet. Add the first one." />;
+  return (
+    <DataTable
+      columns={columns}
+      data={events}
+      searchPlaceholder="Search events"
+      empty="No events yet. Add the first one."
+    />
+  );
 }

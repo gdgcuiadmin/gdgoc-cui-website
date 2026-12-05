@@ -9,10 +9,16 @@
 import { randomUUID } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+
 import { sql } from "drizzle-orm";
 import sharp from "sharp";
+
 import { RESOURCE_ICONS } from "../src/lib/admin/content-schemas";
-import { EXTENSIONS as EXTENSIONS_BY_TYPE, uploadProblem, type UploadTarget } from "../src/lib/uploads";
+import {
+  EXTENSIONS as EXTENSIONS_BY_TYPE,
+  uploadProblem,
+  type UploadTarget,
+} from "../src/lib/uploads";
 import * as schema from "../src/server/db/schema";
 import { storeImage } from "../src/server/storage";
 import { connect, describeError } from "./db";
@@ -60,36 +66,55 @@ interface Snapshot {
   };
 }
 
-const COLLECTIONS = ["events", "team_members", "gallery_images", "resources", "event_certificates"] as const;
+const COLLECTIONS = [
+  "events",
+  "team_members",
+  "gallery_images",
+  "resources",
+  "event_certificates",
+] as const;
 
 // Firestore Timestamps become ISO strings and byte fields base64, so the archive is plain JSON.
 function toPlain(value: unknown): unknown {
   if (value === null || typeof value !== "object") return value;
   if (Array.isArray(value)) return value.map(toPlain);
   if (Buffer.isBuffer(value)) return value.toString("base64");
-  if (typeof (value as { toDate?: unknown }).toDate === "function") return (value as { toDate(): Date }).toDate().toISOString();
+  if (typeof (value as { toDate?: unknown }).toDate === "function")
+    return (value as { toDate(): Date }).toDate().toISOString();
   return Object.fromEntries(Object.entries(value).map(([key, v]) => [key, toPlain(v)]));
 }
 
 async function exportFirestore(): Promise<Snapshot> {
-  const { FIREBASE_PROJECT_ID: projectId, FIREBASE_CLIENT_EMAIL: clientEmail, FIREBASE_PRIVATE_KEY: privateKey } = process.env;
+  const {
+    FIREBASE_PROJECT_ID: projectId,
+    FIREBASE_CLIENT_EMAIL: clientEmail,
+    FIREBASE_PRIVATE_KEY: privateKey,
+  } = process.env;
   if (!projectId || !clientEmail || !privateKey) {
-    throw new Error("Set FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL and FIREBASE_PRIVATE_KEY, or pass --from-snapshot.");
+    throw new Error(
+      "Set FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL and FIREBASE_PRIVATE_KEY, or pass --from-snapshot.",
+    );
   }
   const { cert, initializeApp } = await import("firebase-admin/app");
   const { getFirestore } = await import("firebase-admin/firestore");
   const firestore = getFirestore(
-    initializeApp({ credential: cert({ projectId, clientEmail, privateKey: privateKey.replace(/\\n/g, "\n") }) }),
+    initializeApp({
+      credential: cert({ projectId, clientEmail, privateKey: privateKey.replace(/\\n/g, "\n") }),
+    }),
   );
   const read = async (collectionPath: string): Promise<Doc[]> =>
-    (await firestore.collection(collectionPath).get()).docs.map((d) => ({ id: d.id, data: toPlain(d.data()) as Data }));
+    (await firestore.collection(collectionPath).get()).docs.map((d) => ({
+      id: d.id,
+      data: toPlain(d.data()) as Data,
+    }));
 
-  const [events, teamMembers, galleryImages, resources, certificates, campaignDocs] = await Promise.all([
-    ...COLLECTIONS.map(read),
-    read("campaigns"),
-  ]);
+  const [events, teamMembers, galleryImages, resources, certificates, campaignDocs] =
+    await Promise.all([...COLLECTIONS.map(read), read("campaigns")]);
   const campaigns = await Promise.all(
-    campaignDocs!.map(async (c) => ({ ...c, recipients: await read(`campaigns/${c.id}/recipients`) })),
+    campaignDocs!.map(async (c) => ({
+      ...c,
+      recipients: await read(`campaigns/${c.id}/recipients`),
+    })),
   );
   return {
     exportedAt: new Date().toISOString(),
@@ -116,7 +141,10 @@ async function readSnapshot(file: string): Promise<Snapshot> {
       gallery_images: docs(c.gallery_images),
       resources: docs(c.resources),
       event_certificates: docs(c.event_certificates),
-      campaigns: docs(c.campaigns).map((d) => ({ ...d, recipients: docs((d as CampaignDoc).recipients) })),
+      campaigns: docs(c.campaigns).map((d) => ({
+        ...d,
+        recipients: docs((d as CampaignDoc).recipients),
+      })),
     },
   };
 }
@@ -132,14 +160,18 @@ interface Issue {
 }
 
 const issues: Issue[] = [];
-const note = (collection: string, id: string, action: Issue["action"], problem: string) => issues.push({ collection, id, action, problem });
+const note = (collection: string, id: string, action: Issue["action"], problem: string) =>
+  issues.push({ collection, id, action, problem });
 
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 const int = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? Math.round(v) : 0);
 // Same rule as the database's CHECK constraints.
 const isHttpUrl = (v: string) => /^https?:\/\/\S+$/.test(v);
 const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
-const isRealDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().startsWith(v);
+const isRealDate = (v: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(v) &&
+  !Number.isNaN(Date.parse(v)) &&
+  new Date(v).toISOString().startsWith(v);
 // Images still hosted by the old services. The import copies them, so the site no longer depends on either.
 const OLD_IMAGE_HOST = /firebasestorage|appspot\.com|res\.cloudinary\.com/i;
 const OLD_IMAGE_HOST_SQL = "firebasestorage|appspot\\.com|res\\.cloudinary\\.com";
@@ -152,7 +184,10 @@ function time(v: unknown): Date | undefined {
 }
 
 // Leaving a timestamp undefined lets the column default (now) apply.
-const timestamps = (data: Data) => ({ createdAt: time(data.created_at), updatedAt: time(data.updated_at) });
+const timestamps = (data: Data) => ({
+  createdAt: time(data.created_at),
+  updatedAt: time(data.updated_at),
+});
 
 const imageKind = (bytes: Buffer) =>
   bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47
@@ -161,14 +196,23 @@ const imageKind = (bytes: Buffer) =>
       ? "jpg"
       : null;
 
-const decodeBase64 = (value: string) => Buffer.from(value.includes(",") ? value.slice(value.indexOf(",") + 1) : value, "base64");
+const decodeBase64 = (value: string) =>
+  Buffer.from(value.includes(",") ? value.slice(value.indexOf(",") + 1) : value, "base64");
 
 // The old site kept order_index ties in Firestore's document order; the new queries break ties by name.
 // Renumbering in the old order keeps every list exactly as it was.
-function renumber<T extends { orderIndex?: number }>(rows: T[], group: (row: T) => string = () => "") {
+function renumber<T extends { orderIndex?: number }>(
+  rows: T[],
+  group: (row: T) => string = () => "",
+) {
   const sorted = rows
     .map((row, position) => ({ row, position }))
-    .sort((a, b) => group(a.row).localeCompare(group(b.row)) || (a.row.orderIndex ?? 0) - (b.row.orderIndex ?? 0) || a.position - b.position);
+    .sort(
+      (a, b) =>
+        group(a.row).localeCompare(group(b.row)) ||
+        (a.row.orderIndex ?? 0) - (b.row.orderIndex ?? 0) ||
+        a.position - b.position,
+    );
   const next = new Map<string, number>();
   for (const { row } of sorted) {
     const key = group(row);
@@ -208,7 +252,9 @@ class ImageStore {
 async function withSniffedType(blob: Blob): Promise<Blob> {
   if (Object.hasOwn(EXTENSIONS_BY_TYPE, blob.type)) return blob;
   const bytes = Buffer.from(await blob.arrayBuffer());
-  const meta = await sharp(bytes).metadata().catch(() => null);
+  const meta = await sharp(bytes)
+    .metadata()
+    .catch(() => null);
   const type =
     meta?.format === "jpeg" || meta?.format === "png" || meta?.format === "webp"
       ? `image/${meta.format}`
@@ -222,18 +268,36 @@ async function download(url: string): Promise<Blob> {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`download failed (${response.status})`);
   const bytes = await response.arrayBuffer();
-  return new Blob([bytes], { type: (response.headers.get("content-type") ?? "").split(";")[0]!.trim() });
+  return new Blob([bytes], {
+    type: (response.headers.get("content-type") ?? "").split(";")[0]!.trim(),
+  });
 }
 
 /** An optional image field: kept, copied into this site's storage (old hosts, embedded data URLs), or cleared. */
-async function image(images: ImageStore, collection: string, id: string, field: string, raw: unknown, target: UploadTarget) {
+async function image(
+  images: ImageStore,
+  collection: string,
+  id: string,
+  field: string,
+  raw: unknown,
+  target: UploadTarget,
+) {
   const value = str(raw);
   if (!value) return null;
   try {
     if (value.startsWith("data:image/")) {
       const type = value.slice("data:".length, value.indexOf(";"));
-      const url = await images.store(`${collection}/${id}/${field}`, target, async () => new Blob([decodeBase64(value)], { type }));
-      note(collection, id, "changed", `${field} was an embedded image; stored it with the other uploads`);
+      const url = await images.store(
+        `${collection}/${id}/${field}`,
+        target,
+        async () => new Blob([decodeBase64(value)], { type }),
+      );
+      note(
+        collection,
+        id,
+        "changed",
+        `${field} was an embedded image; stored it with the other uploads`,
+      );
       return url;
     }
     if (!isHttpUrl(value)) {
@@ -242,7 +306,12 @@ async function image(images: ImageStore, collection: string, id: string, field: 
     }
     if (OLD_IMAGE_HOST.test(value)) {
       const url = await images.store(value, target, () => download(value));
-      note(collection, id, "changed", `${field} was on ${oldHostName(value)}; copied it into this site's storage`);
+      note(
+        collection,
+        id,
+        "changed",
+        `${field} was on ${oldHostName(value)}; copied it into this site's storage`,
+      );
       return url;
     }
     return value;
@@ -279,7 +348,8 @@ interface Plan {
 const EVENT_STATUSES = ["upcoming", "completed", "cancelled"] as const;
 const CAMPAIGN_STATUSES = ["draft", "sending", "paused", "completed"] as const;
 const RECIPIENT_STATUSES = ["pending", "sending", "sent", "failed"] as const;
-const isOneOf = <T extends string>(list: readonly T[], value: unknown): value is T => list.includes(value as T);
+const isOneOf = <T extends string>(list: readonly T[], value: unknown): value is T =>
+  list.includes(value as T);
 
 // Same mapping the old site used: "google-red" → red, anything unknown → blue.
 function googleColor(raw: unknown) {
@@ -289,7 +359,16 @@ function googleColor(raw: unknown) {
 
 async function transform(snapshot: Snapshot, images: ImageStore): Promise<Plan> {
   const c = snapshot.collections;
-  const plan: Plan = { events: [], members: [], photos: [], resources: [], certificates: [], attendees: [], campaigns: [], recipients: [] };
+  const plan: Plan = {
+    events: [],
+    members: [],
+    photos: [],
+    resources: [],
+    certificates: [],
+    attendees: [],
+    campaigns: [],
+    recipients: [],
+  };
   const eventIds = new Map<string, string>();
 
   for (const { id, data } of c.events) {
@@ -300,12 +379,23 @@ async function transform(snapshot: Snapshot, images: ImageStore): Promise<Plan> 
       continue;
     }
     if (!isRealDate(date)) {
-      note("events", id, "skipped", `date ${JSON.stringify(data.date ?? null)} is not a YYYY-MM-DD date`);
+      note(
+        "events",
+        id,
+        "skipped",
+        `date ${JSON.stringify(data.date ?? null)} is not a YYYY-MM-DD date`,
+      );
       continue;
     }
     let status: (typeof EVENT_STATUSES)[number] = "completed";
     if (isOneOf(EVENT_STATUSES, data.status)) status = data.status;
-    else note("events", id, "changed", `status ${JSON.stringify(data.status ?? null)} became "completed", as the old site showed it`);
+    else
+      note(
+        "events",
+        id,
+        "changed",
+        `status ${JSON.stringify(data.status ?? null)} became "completed", as the old site showed it`,
+      );
     const newId = randomUUID();
     eventIds.set(id, newId);
     plan.events.push({
@@ -331,7 +421,12 @@ async function transform(snapshot: Snapshot, images: ImageStore): Promise<Plan> 
       continue;
     }
     if (name.toLowerCase() === LEAD.name.toLowerCase()) {
-      note("team_members", id, "note", "has the lead's name; the lead also gets a row of their own, so check for a duplicate");
+      note(
+        "team_members",
+        id,
+        "note",
+        "has the lead's name; the lead also gets a row of their own, so check for a duplicate",
+      );
     }
     let email: string | null = str(data.email).toLowerCase() || null;
     if (email && !isEmail(email)) {
@@ -358,7 +453,11 @@ async function transform(snapshot: Snapshot, images: ImageStore): Promise<Plan> 
   }
   renumber(plan.members);
 
-  const leadPhoto = await images.store(LEAD_PHOTO, "team", async () => new Blob([await readFile(LEAD_PHOTO)], { type: "image/jpeg" }));
+  const leadPhoto = await images.store(
+    LEAD_PHOTO,
+    "team",
+    async () => new Blob([await readFile(LEAD_PHOTO)], { type: "image/jpeg" }),
+  );
   plan.members.push({
     id: randomUUID(),
     name: LEAD.name,
@@ -372,14 +471,22 @@ async function transform(snapshot: Snapshot, images: ImageStore): Promise<Plan> 
   });
 
   for (const { id, data } of c.gallery_images) {
-    const imageUrl = await image(images, "gallery_images", id, "image_url", data.image_url, "gallery");
+    const imageUrl = await image(
+      images,
+      "gallery_images",
+      id,
+      "image_url",
+      data.image_url,
+      "gallery",
+    );
     if (!imageUrl) {
       note("gallery_images", id, "skipped", "no usable image");
       continue;
     }
     const oldEventId = str(data.event_id);
     const eventId = oldEventId ? (eventIds.get(oldEventId) ?? null) : null;
-    if (oldEventId && !eventId) note("gallery_images", id, "cleared", "event_id points to an event that wasn't imported");
+    if (oldEventId && !eventId)
+      note("gallery_images", id, "cleared", "event_id points to an event that wasn't imported");
     plan.photos.push({
       id: randomUUID(),
       title: str(data.title),
@@ -401,7 +508,8 @@ async function transform(snapshot: Snapshot, images: ImageStore): Promise<Plan> 
       continue;
     }
     const icon = str(data.icon);
-    if (icon && !isOneOf(RESOURCE_ICONS, icon)) note("resources", id, "changed", `icon ${JSON.stringify(icon)} became "BookOpen"`);
+    if (icon && !isOneOf(RESOURCE_ICONS, icon))
+      note("resources", id, "changed", `icon ${JSON.stringify(icon)} became "BookOpen"`);
     plan.resources.push({
       id: randomUUID(),
       name,
@@ -426,15 +534,30 @@ async function transform(snapshot: Snapshot, images: ImageStore): Promise<Plan> 
       const byTitle = plan.events.filter((e) => e.title.toLowerCase() === oldTitle.toLowerCase());
       if (byTitle.length === 1) {
         eventId = byTitle[0]!.id;
-        note("event_certificates", id, "note", "its event_id didn't match an imported event; linked it by title");
+        note(
+          "event_certificates",
+          id,
+          "note",
+          "its event_id didn't match an imported event; linked it by title",
+        );
       }
     }
     if (!eventId) {
-      note("event_certificates", id, "skipped", "its event wasn't imported and no single event has its title");
+      note(
+        "event_certificates",
+        id,
+        "skipped",
+        "its event wasn't imported and no single event has its title",
+      );
       continue;
     }
     if (certifiedEvents.has(eventId)) {
-      note("event_certificates", id, "skipped", "an earlier certificate for the same event was already imported");
+      note(
+        "event_certificates",
+        id,
+        "skipped",
+        "an earlier certificate for the same event was already imported",
+      );
       continue;
     }
     const template = decodeBase64(str(data.template_base64));
@@ -445,7 +568,12 @@ async function transform(snapshot: Snapshot, images: ImageStore): Promise<Plan> 
     }
     const event = plan.events.find((e) => e.id === eventId)!;
     if (oldTitle && oldTitle !== event.title) {
-      note("event_certificates", id, "note", `the site now shows the event's title ${JSON.stringify(event.title)} instead of ${JSON.stringify(oldTitle)}`);
+      note(
+        "event_certificates",
+        id,
+        "note",
+        `the site now shows the event's title ${JSON.stringify(event.title)} instead of ${JSON.stringify(oldTitle)}`,
+      );
     }
 
     const certificateId = randomUUID();
@@ -453,8 +581,20 @@ async function transform(snapshot: Snapshot, images: ImageStore): Promise<Plan> 
     (Array.isArray(data.attendees) ? (data.attendees as Data[]) : []).forEach((attendee, index) => {
       const name = str(attendee?.name);
       const email = str(attendee?.email).toLowerCase();
-      if (!name || !email) note("event_certificates", `${id}#${index + 1}`, "skipped", "attendee has no name or no email");
-      else if (seen.has(email)) note("event_certificates", `${id}#${index + 1}`, "skipped", "attendee repeats an earlier email");
+      if (!name || !email)
+        note(
+          "event_certificates",
+          `${id}#${index + 1}`,
+          "skipped",
+          "attendee has no name or no email",
+        );
+      else if (seen.has(email))
+        note(
+          "event_certificates",
+          `${id}#${index + 1}`,
+          "skipped",
+          "attendee repeats an earlier email",
+        );
       else {
         seen.add(email);
         plan.attendees.push({ certificateId, name, email });
@@ -464,9 +604,18 @@ async function transform(snapshot: Snapshot, images: ImageStore): Promise<Plan> 
     let templateUrl: string;
     try {
       const type = kind === "png" ? "image/png" : "image/jpeg";
-      templateUrl = await images.store(`certificate/${id}`, "certificates", async () => new Blob([template], { type }));
+      templateUrl = await images.store(
+        `certificate/${id}`,
+        "certificates",
+        async () => new Blob([template], { type }),
+      );
     } catch (error) {
-      note("event_certificates", id, "skipped", `template couldn't be stored: ${(error as Error).message}`);
+      note(
+        "event_certificates",
+        id,
+        "skipped",
+        `template couldn't be stored: ${(error as Error).message}`,
+      );
       plan.attendees = plan.attendees.filter((a) => a.certificateId !== certificateId);
       continue;
     }
@@ -492,14 +641,26 @@ async function transform(snapshot: Snapshot, images: ImageStore): Promise<Plan> 
       status = "paused";
       note("campaigns", id, "changed", "was sending; imported as paused so it can be resumed");
     } else if (isOneOf(CAMPAIGN_STATUSES, data.status)) status = data.status;
-    else note("campaigns", id, "changed", `status ${JSON.stringify(data.status ?? null)} became "draft"`);
+    else
+      note(
+        "campaigns",
+        id,
+        "changed",
+        `status ${JSON.stringify(data.status ?? null)} became "draft"`,
+      );
 
     // Campaigns made with certificate emails stored { id, event_title } of the certificate they attach.
     let certificateId: string | null = null;
     if (data.certificate) {
       const ref = data.certificate as Data;
       certificateId = certificateIds.get(str(ref.id)) ?? null;
-      if (!certificateId) note("campaigns", id, "changed", `its attached certificate (${JSON.stringify(str(ref.event_title))}) wasn't imported, so it no longer attaches one`);
+      if (!certificateId)
+        note(
+          "campaigns",
+          id,
+          "changed",
+          `its attached certificate (${JSON.stringify(str(ref.event_title))}) wasn't imported, so it no longer attaches one`,
+        );
     }
 
     const campaignId = randomUUID();
@@ -508,8 +669,15 @@ async function transform(snapshot: Snapshot, images: ImageStore): Promise<Plan> 
     let failed = 0;
     recipients.forEach(({ data: r }, index) => {
       const email = str(r.email).toLowerCase();
-      if (!email) return note("campaigns", `${id}#${index + 1}`, "skipped", "recipient has no email");
-      if (seen.has(email)) return note("campaigns", `${id}#${index + 1}`, "skipped", "recipient repeats an earlier email");
+      if (!email)
+        return note("campaigns", `${id}#${index + 1}`, "skipped", "recipient has no email");
+      if (seen.has(email))
+        return note(
+          "campaigns",
+          `${id}#${index + 1}`,
+          "skipped",
+          "recipient repeats an earlier email",
+        );
       seen.add(email);
       const recipientStatus = isOneOf(RECIPIENT_STATUSES, r.status) ? r.status : "pending";
       if (recipientStatus === "sent") sent += 1;
@@ -528,8 +696,17 @@ async function transform(snapshot: Snapshot, images: ImageStore): Promise<Plan> 
     });
 
     const counts = (data.counts ?? {}) as Data;
-    if (int(counts.total) !== seen.size || int(counts.sent) !== sent || int(counts.failed) !== failed) {
-      note("campaigns", id, "changed", "its stored counts didn't match its recipients; recounted them");
+    if (
+      int(counts.total) !== seen.size ||
+      int(counts.sent) !== sent ||
+      int(counts.failed) !== failed
+    ) {
+      note(
+        "campaigns",
+        id,
+        "changed",
+        "its stored counts didn't match its recipients; recounted them",
+      );
     }
     plan.campaigns.push({
       id: campaignId,
@@ -588,10 +765,13 @@ async function load(tx: Tx, plan: Plan, reset: boolean) {
   for (const rows of chunks(plan.members)) await tx.insert(schema.teamMembers).values(rows);
   for (const rows of chunks(plan.photos)) await tx.insert(schema.galleryImages).values(rows);
   for (const rows of chunks(plan.resources)) await tx.insert(schema.resources).values(rows);
-  for (const rows of chunks(plan.certificates)) await tx.insert(schema.eventCertificates).values(rows);
-  for (const rows of chunks(plan.attendees, 1000)) await tx.insert(schema.certificateAttendees).values(rows);
+  for (const rows of chunks(plan.certificates))
+    await tx.insert(schema.eventCertificates).values(rows);
+  for (const rows of chunks(plan.attendees, 1000))
+    await tx.insert(schema.certificateAttendees).values(rows);
   for (const rows of chunks(plan.campaigns)) await tx.insert(schema.campaigns).values(rows);
-  for (const rows of chunks(plan.recipients, 1000)) await tx.insert(schema.campaignRecipients).values(rows);
+  for (const rows of chunks(plan.recipients, 1000))
+    await tx.insert(schema.campaignRecipients).values(rows);
 }
 
 interface Check {
@@ -618,8 +798,15 @@ async function verify(tx: Tx, plan: Plan): Promise<Check[]> {
     campaign_recipients: plan.recipients.length,
   };
   const checks: Check[] = [];
-  for (const [name, table] of Object.entries(TABLES) as [keyof typeof TABLES, (typeof TABLES)[keyof typeof TABLES]][]) {
-    checks.push({ check: `${name} rows`, expected: expected[name], actual: await rowCount(tx, table) });
+  for (const [name, table] of Object.entries(TABLES) as [
+    keyof typeof TABLES,
+    (typeof TABLES)[keyof typeof TABLES],
+  ][]) {
+    checks.push({
+      check: `${name} rows`,
+      expected: expected[name],
+      actual: await rowCount(tx, table),
+    });
   }
 
   const attendees = await tx
@@ -628,7 +815,11 @@ async function verify(tx: Tx, plan: Plan): Promise<Check[]> {
     .groupBy(schema.certificateAttendees.certificateId);
   const attendeeCounts = new Map(attendees.map((a) => [a.id, a.n]));
   for (const [id, n] of countBy(plan.attendees, (a) => a.certificateId)) {
-    checks.push({ check: `attendees of certificate ${id}`, expected: n, actual: attendeeCounts.get(id) ?? 0 });
+    checks.push({
+      check: `attendees of certificate ${id}`,
+      expected: n,
+      actual: attendeeCounts.get(id) ?? 0,
+    });
   }
 
   const recipients = await tx
@@ -637,13 +828,23 @@ async function verify(tx: Tx, plan: Plan): Promise<Check[]> {
     .groupBy(schema.campaignRecipients.campaignId);
   const recipientCounts = new Map(recipients.map((r) => [r.id, r.n]));
   for (const [id, n] of countBy(plan.recipients, (r) => r.campaignId)) {
-    checks.push({ check: `recipients of campaign ${id}`, expected: n, actual: recipientCounts.get(id) ?? 0 });
+    checks.push({
+      check: `recipients of campaign ${id}`,
+      expected: n,
+      actual: recipientCounts.get(id) ?? 0,
+    });
   }
 
   const [{ n: attaching }] = (
-    await tx.execute<{ n: number }>(sql`SELECT count(*)::int AS n FROM campaigns WHERE certificate_id IS NOT NULL`)
+    await tx.execute<{ n: number }>(
+      sql`SELECT count(*)::int AS n FROM campaigns WHERE certificate_id IS NOT NULL`,
+    )
   ).rows as [{ n: number }];
-  checks.push({ check: "campaigns attaching a certificate", expected: plan.campaigns.filter((c) => c.certificateId).length, actual: attaching });
+  checks.push({
+    check: "campaigns attaching a certificate",
+    expected: plan.campaigns.filter((c) => c.certificateId).length,
+    actual: attaching,
+  });
 
   const { rows: oldHosts } = await tx.execute<{ n: number }>(sql`
     SELECT count(*)::int AS n FROM (
@@ -653,9 +854,16 @@ async function verify(tx: Tx, plan: Plan): Promise<Check[]> {
       UNION ALL SELECT template_url FROM event_certificates
     ) images
     WHERE url ~* ${OLD_IMAGE_HOST_SQL}`);
-  checks.push({ check: "images still on Cloudinary or Firebase Storage", expected: 0, actual: oldHosts[0]?.n ?? 0 });
+  checks.push({
+    check: "images still on Cloudinary or Firebase Storage",
+    expected: 0,
+    actual: oldHosts[0]?.n ?? 0,
+  });
 
-  const [lead] = await tx.select({ n: sql<number>`count(*)::int` }).from(schema.teamMembers).where(sql`${schema.teamMembers.isLead}`);
+  const [lead] = await tx
+    .select({ n: sql<number>`count(*)::int` })
+    .from(schema.teamMembers)
+    .where(sql`${schema.teamMembers.isLead}`);
   checks.push({ check: "team lead rows", expected: 1, actual: lead?.n ?? 0 });
   return checks;
 }
@@ -683,9 +891,12 @@ async function main() {
 
   try {
     const nonEmpty: string[] = [];
-    for (const [name, table] of Object.entries(TABLES)) if ((await rowCount(db, table)) > 0) nonEmpty.push(name);
+    for (const [name, table] of Object.entries(TABLES))
+      if ((await rowCount(db, table)) > 0) nonEmpty.push(name);
     if (nonEmpty.length > 0 && !options.reset) {
-      throw new Error(`${target} already has rows in ${nonEmpty.join(", ")}. Run with --reset to replace them.`);
+      throw new Error(
+        `${target} already has rows in ${nonEmpty.join(", ")}. Run with --reset to replace them.`,
+      );
     }
 
     let snapshot: Snapshot;
@@ -695,7 +906,9 @@ async function main() {
     } else {
       snapshot = await exportFirestore();
       await writeFile(SNAPSHOT_FILE, JSON.stringify(snapshot, null, 2), { mode: 0o600 });
-      console.log(`Exported Firestore to ${SNAPSHOT_FILE}. It holds personal data; keep it private.`);
+      console.log(
+        `Exported Firestore to ${SNAPSHOT_FILE}. It holds personal data; keep it private.`,
+      );
     }
 
     const images = new ImageStore(options.dryRun);
@@ -715,16 +928,43 @@ async function main() {
     const failed = checks.filter((c) => c.expected !== c.actual);
     const committed = !options.dryRun && failed.length === 0;
     const c = snapshot.collections;
-    const skipped = (collection: string) => issues.filter((i) => i.collection === collection && i.action === "skipped" && !i.id.includes("#")).length;
+    const skipped = (collection: string) =>
+      issues.filter(
+        (i) => i.collection === collection && i.action === "skipped" && !i.id.includes("#"),
+      ).length;
     const summary = {
       events: { source: c.events.length, skipped: skipped("events"), imported: plan.events.length },
-      team_members: { source: c.team_members.length, skipped: skipped("team_members"), imported: plan.members.length, note: "includes the lead row" },
-      gallery_images: { source: c.gallery_images.length, skipped: skipped("gallery_images"), imported: plan.photos.length },
-      resources: { source: c.resources.length, skipped: skipped("resources"), imported: plan.resources.length },
-      event_certificates: { source: c.event_certificates.length, skipped: skipped("event_certificates"), imported: plan.certificates.length },
+      team_members: {
+        source: c.team_members.length,
+        skipped: skipped("team_members"),
+        imported: plan.members.length,
+        note: "includes the lead row",
+      },
+      gallery_images: {
+        source: c.gallery_images.length,
+        skipped: skipped("gallery_images"),
+        imported: plan.photos.length,
+      },
+      resources: {
+        source: c.resources.length,
+        skipped: skipped("resources"),
+        imported: plan.resources.length,
+      },
+      event_certificates: {
+        source: c.event_certificates.length,
+        skipped: skipped("event_certificates"),
+        imported: plan.certificates.length,
+      },
       certificate_attendees: { imported: plan.attendees.length },
-      campaigns: { source: c.campaigns.length, skipped: skipped("campaigns"), imported: plan.campaigns.length },
-      campaign_recipients: { source: c.campaigns.reduce((n, d) => n + d.recipients.length, 0), imported: plan.recipients.length },
+      campaigns: {
+        source: c.campaigns.length,
+        skipped: skipped("campaigns"),
+        imported: plan.campaigns.length,
+      },
+      campaign_recipients: {
+        source: c.campaigns.reduce((n, d) => n + d.recipients.length, 0),
+        imported: plan.recipients.length,
+      },
     };
 
     await writeFile(
@@ -753,7 +993,10 @@ async function main() {
       `${counted("skipped")} skipped, ${counted("cleared")} cleared, ${counted("changed")} changed, ${counted("note")} notes. ` +
         `${images.stored} image(s) ${options.dryRun ? "checked" : "stored"}.`,
     );
-    for (const check of failed) console.error(`Check failed: ${check.check}: expected ${check.expected}, found ${check.actual}`);
+    for (const check of failed)
+      console.error(
+        `Check failed: ${check.check}: expected ${check.expected}, found ${check.actual}`,
+      );
     console.log(
       committed
         ? `Imported into ${target}.`

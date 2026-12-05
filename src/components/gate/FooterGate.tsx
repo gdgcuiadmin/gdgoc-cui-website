@@ -1,16 +1,22 @@
 "use client";
 
-import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useEffect, useRef } from "react";
+
 import { canvasPixelRatio, detectMotionTier } from "@/lib/motion-tier";
-import GateMark from "./GateMark";
-import { GOOGLE_HEX } from "./gate-shape";
+
 import { GateRenderer, hexToRgb, type GateColors } from "./gate-renderer";
+import { GOOGLE_HEX } from "./gate-shape";
+import GateMark from "./GateMark";
 
 gsap.registerPlugin(ScrollTrigger);
 
-const COLORS: GateColors = { background: hexToRgb("#151412"), slab: hexToRgb("#e9e4d9"), portal: hexToRgb(GOOGLE_HEX.blue) };
+const COLORS: GateColors = {
+  background: hexToRgb("#151412"),
+  slab: hexToRgb("#e9e4d9"),
+  portal: hexToRgb(GOOGLE_HEX.blue),
+};
 const MAX_YAW = 0.22;
 const MOUNT_MARGIN = "600px";
 

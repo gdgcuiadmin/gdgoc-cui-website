@@ -1,6 +1,7 @@
 // The Gmail SMTP sender. Not marked server-only so scripts/send-mail.ts can use it;
 // the app goes through src/server/mailer.ts, which is.
 import nodemailer from "nodemailer";
+
 import { renderContent } from "../lib/mail/render";
 import type { SendRequest } from "../lib/mail/schemas";
 

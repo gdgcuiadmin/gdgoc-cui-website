@@ -1,9 +1,10 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+
 import { ArrowIcon } from "@/components/ui/Icons";
 import { initEmailJS, sendAutoReply, sendContactEmail } from "@/lib/emailjs";
 import { LINKS } from "@/lib/links";
@@ -48,7 +49,11 @@ export default function ContactForm() {
   };
 
   return (
-    <form className="contact-form" noValidate onSubmit={(event) => void handleSubmit(submit)(event)}>
+    <form
+      className="contact-form"
+      noValidate
+      onSubmit={(event) => void handleSubmit(submit)(event)}
+    >
       {FIELDS.map((field) => (
         <div key={field.name} className="field">
           <label htmlFor={`contact-${field.name}`}>{field.label}</label>
@@ -88,7 +93,8 @@ export default function ContactForm() {
           {isSubmitting ? "Sending…" : "Send message"} <ArrowIcon className="btn-arrow" />
         </button>
         <p role="status" className="contact-status">
-          {status === "sent" && "Sent. We'll reply to your email, and a confirmation is on its way to you now."}
+          {status === "sent" &&
+            "Sent. We'll reply to your email, and a confirmation is on its way to you now."}
           {status === "failed" && (
             <>
               That didn&rsquo;t go through. Try again in a minute, or email us directly at{" "}

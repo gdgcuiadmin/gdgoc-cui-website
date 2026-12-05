@@ -1,4 +1,5 @@
 import { z } from "zod";
+
 import { isStoredImage } from "../uploads";
 
 // Zod pieces for admin forms. Inputs are what the form holds (strings), outputs are what the database stores.
@@ -9,7 +10,10 @@ export const optionalUrl = z
   .string()
   .trim()
   .max(2000)
-  .refine((v) => v === "" || /^https?:\/\/\S+$/i.test(v), "Use a full link that starts with https://")
+  .refine(
+    (v) => v === "" || /^https?:\/\/\S+$/i.test(v),
+    "Use a full link that starts with https://",
+  )
   .transform((v) => v || null);
 
 export const requiredUrl = z
@@ -30,7 +34,12 @@ export const optionalImage = z
   .refine((v) => v === "" || isImageSrc(v), IMAGE_MESSAGE)
   .transform((v) => v || null);
 
-export const requiredImage = z.string().trim().min(1, "Add an image.").max(2000).refine(isImageSrc, IMAGE_MESSAGE);
+export const requiredImage = z
+  .string()
+  .trim()
+  .min(1, "Add an image.")
+  .max(2000)
+  .refine(isImageSrc, IMAGE_MESSAGE);
 
 export const optionalEmail = z
   .string()
@@ -39,6 +48,10 @@ export const optionalEmail = z
   .refine((v) => v === "" || z.email().safeParse(v).success, "Enter a valid email.")
   .transform((v) => v || null);
 
-export const orderIndex = z.number({ error: "Enter a number." }).int("Use a whole number.").min(0).max(10_000);
+export const orderIndex = z
+  .number({ error: "Enter a number." })
+  .int("Use a whole number.")
+  .min(0)
+  .max(10_000);
 
 export const uuid = z.uuid();

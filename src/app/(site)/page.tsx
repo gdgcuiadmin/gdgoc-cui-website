@@ -17,7 +17,13 @@ export default async function HomePage() {
 
   return (
     <>
-      <Hero nextEvent={next && nextDate ? { title: next.title, when: `${nextDate.weekday} ${nextDate.day} ${nextDate.month}` } : undefined} />
+      <Hero
+        nextEvent={
+          next && nextDate
+            ? { title: next.title, when: `${nextDate.weekday} ${nextDate.day} ${nextDate.month}` }
+            : undefined
+        }
+      />
       <WhoWeAre />
       <Events upcoming={events.upcoming} past={events.past} />
       {photos.length > 0 && <Gallery photos={photos} />}

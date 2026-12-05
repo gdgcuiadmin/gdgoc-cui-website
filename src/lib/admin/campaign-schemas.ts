@@ -1,5 +1,12 @@
-import { ContentSchema, EmailSchema, MAX_RECIPIENTS, RecipientSchema, SenderSchema } from "@/lib/mail";
 import * as v from "valibot";
+
+import {
+  ContentSchema,
+  EmailSchema,
+  MAX_RECIPIENTS,
+  RecipientSchema,
+  SenderSchema,
+} from "@/lib/mail";
 
 // The campaign form. Built from the mail schemas in @/lib/mail, so the browser, the server action and the
 // mail CLI agree on what a valid sender, message and recipient are. Reply-to may be left empty.
@@ -11,7 +18,10 @@ const FormSenderSchema = v.object({
 
 // "" means the recipients come from a list; otherwise they're this certificate's attendees, and each
 // email carries their certificate.
-const CertificateIdSchema = v.optional(v.union([v.literal(""), v.pipe(v.string(), v.uuid("Pick a certificate."))]), "");
+const CertificateIdSchema = v.optional(
+  v.union([v.literal(""), v.pipe(v.string(), v.uuid("Pick a certificate."))]),
+  "",
+);
 
 export const campaignFormSchema = v.object({
   name: v.pipe(v.string(), v.trim(), v.nonEmpty("Give the campaign a name."), v.maxLength(200)),

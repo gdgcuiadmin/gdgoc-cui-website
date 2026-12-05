@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import type { FieldValues, Path, UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
+
 import type { ActionResult } from "@/lib/admin/action-result";
 
 /**
@@ -25,7 +26,8 @@ export function useActionSubmit<TInput extends FieldValues, TOutput, TResult>(
       return;
     }
     toast.success(success);
-    if (redirectTo) router.push(typeof redirectTo === "function" ? redirectTo(result.data) : redirectTo);
+    if (redirectTo)
+      router.push(typeof redirectTo === "function" ? redirectTo(result.data) : redirectTo);
     router.refresh();
   });
 }

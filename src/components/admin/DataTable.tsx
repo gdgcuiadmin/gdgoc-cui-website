@@ -11,8 +11,16 @@ import {
 } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, Search } from "lucide-react";
 import { useState } from "react";
+
 import { Input } from "@/components/admin/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/admin/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/admin/ui/table";
 import { cn } from "@/components/admin/utils";
 
 export type { ColumnDef };
@@ -48,7 +56,11 @@ export default function DataTable<T>({
   const rows = table.getRowModel().rows;
 
   if (data.length === 0) {
-    return <div className="mt-8 rounded-xl border border-dashed px-6 py-16 text-center text-muted-foreground">{empty}</div>;
+    return (
+      <div className="mt-8 rounded-xl border border-dashed px-6 py-16 text-center text-muted-foreground">
+        {empty}
+      </div>
+    );
   }
 
   return (
@@ -56,8 +68,17 @@ export default function DataTable<T>({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <label className="relative block w-full sm:max-w-xs">
           <span className="sr-only">{searchPlaceholder}</span>
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={searchPlaceholder} className="pl-9" />
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <Input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={searchPlaceholder}
+            className="pl-9"
+          />
         </label>
         {toolbar}
       </div>
@@ -70,12 +91,27 @@ export default function DataTable<T>({
                   const sorted = header.column.getIsSorted();
                   const meta = header.column.columnDef.meta as { className?: string } | undefined;
                   return (
-                    <TableHead key={header.id} className={cn("h-11 text-xs font-medium tracking-wide text-muted-foreground", meta?.className)} aria-sort={sorted ? (sorted === "asc" ? "ascending" : "descending") : undefined}>
+                    <TableHead
+                      key={header.id}
+                      className={cn(
+                        "h-11 text-xs font-medium tracking-wide text-muted-foreground",
+                        meta?.className,
+                      )}
+                      aria-sort={
+                        sorted ? (sorted === "asc" ? "ascending" : "descending") : undefined
+                      }
+                    >
                       {header.isPlaceholder ? null : header.column.getCanSort() ? (
-                        <button type="button" className="inline-flex items-center gap-1 hover:text-foreground" onClick={header.column.getToggleSortingHandler()}>
+                        <button
+                          type="button"
+                          className="inline-flex items-center gap-1 hover:text-foreground"
+                          onClick={header.column.getToggleSortingHandler()}
+                        >
                           {flexRender(header.column.columnDef.header, header.getContext())}
                           {sorted === "asc" && <ArrowUp className="size-3.5" aria-hidden="true" />}
-                          {sorted === "desc" && <ArrowDown className="size-3.5" aria-hidden="true" />}
+                          {sorted === "desc" && (
+                            <ArrowDown className="size-3.5" aria-hidden="true" />
+                          )}
                         </button>
                       ) : (
                         flexRender(header.column.columnDef.header, header.getContext())
@@ -102,7 +138,10 @@ export default function DataTable<T>({
               ))
             ) : (
               <TableRow className="hover:bg-transparent">
-                <TableCell colSpan={columns.length} className="py-10 text-center text-muted-foreground">
+                <TableCell
+                  colSpan={columns.length}
+                  className="py-10 text-center text-muted-foreground"
+                >
                   Nothing matches &ldquo;{query}&rdquo;.
                 </TableCell>
               </TableRow>

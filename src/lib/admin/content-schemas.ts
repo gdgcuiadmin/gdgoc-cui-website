@@ -1,14 +1,34 @@
 import { createInsertSchema } from "drizzle-orm/zod";
 import { z } from "zod";
+
 import { events, galleryImages, resources, teamMembers } from "@/server/db/schema/content";
-import { ISO_DATE, optionalEmail, optionalImage, optionalUrl, orderIndex, requiredImage, requiredUrl } from "./fields";
+
+import {
+  ISO_DATE,
+  optionalEmail,
+  optionalImage,
+  optionalUrl,
+  orderIndex,
+  requiredImage,
+  requiredUrl,
+} from "./fields";
 
 // Form and server-action schemas for content, derived from the Drizzle tables.
 // The same schema validates in the browser (react-hook-form) and again in the server action.
 
 const omitMeta = { id: true, createdAt: true, updatedAt: true } as const;
 
-export const RESOURCE_ICONS = ["BookOpen", "Code", "Database", "Smartphone", "Cloud", "Brain", "Palette", "Globe", "ExternalLink"] as const;
+export const RESOURCE_ICONS = [
+  "BookOpen",
+  "Code",
+  "Database",
+  "Smartphone",
+  "Cloud",
+  "Brain",
+  "Palette",
+  "Globe",
+  "ExternalLink",
+] as const;
 export const GOOGLE_COLORS = ["blue", "red", "yellow", "green"] as const;
 
 export const eventFormSchema = createInsertSchema(events, {

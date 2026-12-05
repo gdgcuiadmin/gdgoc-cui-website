@@ -1,5 +1,6 @@
 import "server-only";
 import { and, asc, desc, eq, gte, ne, not, or, lt } from "drizzle-orm";
+
 import type { GoogleColor } from "@/components/gate/gate-shape";
 import { db } from "@/server/db/client";
 import { events, galleryImages, resources, teamMembers } from "@/server/db/schema";
@@ -54,7 +55,8 @@ export interface Resource {
   category: string;
 }
 
-const campusToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: CAMPUS_TIME_ZONE }).format(new Date());
+const campusToday = () =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: CAMPUS_TIME_ZONE }).format(new Date());
 
 const eventColumns = {
   id: events.id,
@@ -69,7 +71,14 @@ const eventColumns = {
   registrationUrl: events.registrationUrl,
 };
 
-const toSiteEvent = ({ imageUrl, registrationUrl, ...event }: { imageUrl: string | null; registrationUrl: string | null } & Omit<SiteEvent, "imageUrl" | "registrationUrl">): SiteEvent => ({
+const toSiteEvent = ({
+  imageUrl,
+  registrationUrl,
+  ...event
+}: { imageUrl: string | null; registrationUrl: string | null } & Omit<
+  SiteEvent,
+  "imageUrl" | "registrationUrl"
+>): SiteEvent => ({
   ...event,
   imageUrl: imageUrl ?? undefined,
   registrationUrl: registrationUrl ?? undefined,
@@ -80,11 +89,20 @@ export async function getEvents(): Promise<{ upcoming: SiteEvent[]; past: SiteEv
   const today = campusToday();
   const isUpcoming = and(eq(events.status, "upcoming"), gte(events.date, today));
   const [upcoming, past] = await Promise.all([
-    db.select(eventColumns).from(events).where(isUpcoming).orderBy(asc(events.date), asc(events.title)),
     db
       .select(eventColumns)
       .from(events)
-      .where(and(ne(events.status, "cancelled"), or(not(eq(events.status, "upcoming")), lt(events.date, today))))
+      .where(isUpcoming)
+      .orderBy(asc(events.date), asc(events.title)),
+    db
+      .select(eventColumns)
+      .from(events)
+      .where(
+        and(
+          ne(events.status, "cancelled"),
+          or(not(eq(events.status, "upcoming")), lt(events.date, today)),
+        ),
+      )
       .orderBy(desc(events.date), asc(events.title)),
   ]);
   return { upcoming: upcoming.map(toSiteEvent), past: past.map(toSiteEvent) };
@@ -158,7 +176,13 @@ export async function getPhotos(): Promise<Photo[]> {
 
 export async function getResources(): Promise<Resource[]> {
   return db
-    .select({ id: resources.id, name: resources.name, description: resources.description, url: resources.url, category: resources.category })
+    .select({
+      id: resources.id,
+      name: resources.name,
+      description: resources.description,
+      url: resources.url,
+      category: resources.category,
+    })
     .from(resources)
     .orderBy(asc(resources.category), asc(resources.orderIndex), asc(resources.name));
 }

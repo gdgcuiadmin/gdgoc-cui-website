@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+
 import PageHeader from "@/components/admin/PageHeader";
 import { listResourceCategories } from "@/server/queries/content";
 import { requirePageRole } from "@/server/session";
+
 import ResourceForm from "../ResourceForm";
 
 export const metadata: Metadata = { title: "New resource" };
