@@ -20,4 +20,5 @@ export function detectMotionTier(): MotionTier {
 
 export const isCoarsePointer = () => window.matchMedia("(pointer: coarse)").matches;
 
-export const canvasPixelRatio = () => Math.min(window.devicePixelRatio || 1, isCoarsePointer() ? 1.75 : 2);
+export const canvasPixelRatio = () =>
+  Math.min(window.devicePixelRatio || 1, isCoarsePointer() ? 1.75 : 2);

@@ -12,14 +12,24 @@ const columns: ColumnDef<ResourceRow, unknown>[] = [
     cell: ({ row }) => (
       <div className="min-w-0">
         <p className="truncate font-medium">{row.original.name}</p>
-        <a href={row.original.url} target="_blank" rel="noreferrer" className="block max-w-[32ch] truncate text-sm text-muted-foreground hover:underline">
+        <a
+          href={row.original.url}
+          target="_blank"
+          rel="noreferrer"
+          className="block max-w-[32ch] truncate text-sm text-muted-foreground hover:underline"
+        >
           {row.original.url.replace(/^https?:\/\//, "")}
         </a>
       </div>
     ),
   },
   { accessorKey: "category", header: "Category" },
-  { accessorKey: "orderIndex", header: "Order", cell: ({ row }) => <span className="tabular-nums">{row.original.orderIndex}</span>, meta: { className: "hidden sm:table-cell" } },
+  {
+    accessorKey: "orderIndex",
+    header: "Order",
+    cell: ({ row }) => <span className="tabular-nums">{row.original.orderIndex}</span>,
+    meta: { className: "hidden sm:table-cell" },
+  },
   {
     id: "actions",
     header: () => <span className="sr-only">Actions</span>,
@@ -37,5 +47,12 @@ const columns: ColumnDef<ResourceRow, unknown>[] = [
 ];
 
 export default function ResourcesTable({ resources }: { resources: ResourceRow[] }) {
-  return <DataTable columns={columns} data={resources} searchPlaceholder="Search resources" empty="No resources yet." />;
+  return (
+    <DataTable
+      columns={columns}
+      data={resources}
+      searchPlaceholder="Search resources"
+      empty="No resources yet."
+    />
+  );
 }

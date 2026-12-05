@@ -13,7 +13,11 @@ const isPlainClick = (event: MouseEvent<HTMLAnchorElement>) =>
   event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 
 // Hands internal navigation to the page-wipe transition in SiteMotion.
-export default function TransitionLink({ href, onClick, ...rest }: ComponentProps<typeof Link> & { href: string }) {
+export default function TransitionLink({
+  href,
+  onClick,
+  ...rest
+}: ComponentProps<typeof Link> & { href: string }) {
   const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
     onClick?.(event);
     if (event.defaultPrevented || !isPlainClick(event) || rest.target === "_blank") return;

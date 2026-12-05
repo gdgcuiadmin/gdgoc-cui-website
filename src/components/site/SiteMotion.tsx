@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { usePathname, useRouter } from "next/navigation";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
 import Lenis from "lenis";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef } from "react";
+
 import { GOOGLE_HEX } from "@/components/gate/gate-shape";
 import { detectMotionTier } from "@/lib/motion-tier";
+
 import { NAVIGATE_EVENT, type NavigateDetail } from "./TransitionLink";
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
@@ -33,33 +35,75 @@ function setUpReveals() {
           onSplit: (split) => {
             // Masks clip at the line box; tight display leading would cut off descenders without this room.
             split.masks.forEach((mask) => {
-              if (mask instanceof HTMLElement) Object.assign(mask.style, { paddingBottom: "0.14em", marginBottom: "-0.14em" });
+              if (mask instanceof HTMLElement)
+                Object.assign(mask.style, { paddingBottom: "0.14em", marginBottom: "-0.14em" });
             });
-            return gsap.from(split.lines, { yPercent: 115, duration: 1.1, ease: "power4.out", stagger: 0.08, delay, scrollTrigger });
+            return gsap.from(split.lines, {
+              yPercent: 115,
+              duration: 1.1,
+              ease: "power4.out",
+              stagger: 0.08,
+              delay,
+              scrollTrigger,
+            });
           },
         });
         break;
       case "up":
-        gsap.fromTo(el, { y: 36, opacity: 0 }, { y: 0, opacity: 1, duration: 0.9, ease: "power3.out", delay, scrollTrigger });
+        gsap.fromTo(
+          el,
+          { y: 36, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.9, ease: "power3.out", delay, scrollTrigger },
+        );
         break;
       case "fade":
-        gsap.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 1, ease: "power2.out", delay, scrollTrigger });
+        gsap.fromTo(
+          el,
+          { opacity: 0 },
+          { opacity: 1, duration: 1, ease: "power2.out", delay, scrollTrigger },
+        );
         break;
       case "stagger":
-        gsap.fromTo(el.children, { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: 0.85, ease: "power3.out", stagger: 0.07, delay, scrollTrigger });
+        gsap.fromTo(
+          el.children,
+          { y: 40, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.85,
+            ease: "power3.out",
+            stagger: 0.07,
+            delay,
+            scrollTrigger,
+          },
+        );
         break;
       case "slab":
         gsap.fromTo(
           el,
           { clipPath: "polygon(0% 100%, 100% 100%, 100% 100%, 0% 100%)" },
-          { clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)", duration: 1.2, ease: "power4.inOut", delay, scrollTrigger },
+          {
+            clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)",
+            duration: 1.2,
+            ease: "power4.inOut",
+            delay,
+            scrollTrigger,
+          },
         );
         break;
     }
   });
 
   gsap.utils.toArray<HTMLElement>("[data-stretch]").forEach((el) => {
-    gsap.fromTo(el, { "--wdth": 30 }, { "--wdth": 100, ease: "none", scrollTrigger: { trigger: el, start: "top 98%", end: "top 40%", scrub: true } });
+    gsap.fromTo(
+      el,
+      { "--wdth": 30 },
+      {
+        "--wdth": 100,
+        ease: "none",
+        scrollTrigger: { trigger: el, start: "top 98%", end: "top 40%", scrub: true },
+      },
+    );
   });
 }
 
@@ -168,12 +212,22 @@ export default function SiteMotion() {
 
   useEffect(() => {
     const brackets = bracketsRef.current;
-    if (!brackets || !motionOn() || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    if (
+      !brackets ||
+      !motionOn() ||
+      !window.matchMedia("(hover: hover) and (pointer: fine)").matches
+    )
+      return;
     let current: HTMLElement | null = null;
 
     const wrap = (el: HTMLElement, immediate: boolean) => {
       const rect = el.getBoundingClientRect();
-      const vars = { x: rect.left - BRACKET_GAP_PX, y: rect.top + rect.height / 2, width: rect.width + BRACKET_GAP_PX * 2, opacity: 1 };
+      const vars = {
+        x: rect.left - BRACKET_GAP_PX,
+        y: rect.top + rect.height / 2,
+        width: rect.width + BRACKET_GAP_PX * 2,
+        opacity: 1,
+      };
       if (immediate) gsap.set(brackets, vars);
       else gsap.to(brackets, { ...vars, duration: 0.45, ease: "power3.out", overwrite: true });
     };
@@ -182,7 +236,8 @@ export default function SiteMotion() {
       if (!(event.target instanceof Element)) return;
       const el = event.target.closest<HTMLElement>(INTERACTIVE);
       if (!el || el === current) return;
-      if (!current) gsap.set(brackets, { x: event.clientX, y: event.clientY, width: 0, opacity: 0 });
+      if (!current)
+        gsap.set(brackets, { x: event.clientX, y: event.clientY, width: 0, opacity: 0 });
       current = el;
       wrap(el, false);
     };
@@ -191,7 +246,14 @@ export default function SiteMotion() {
       const next = event.relatedTarget instanceof Node ? event.relatedTarget : null;
       if (next && current.contains(next)) return;
       current = null;
-      gsap.to(brackets, { x: event.clientX, width: 0, opacity: 0, duration: 0.3, ease: "power2.in", overwrite: true });
+      gsap.to(brackets, {
+        x: event.clientX,
+        width: 0,
+        opacity: 0,
+        duration: 0.3,
+        ease: "power2.in",
+        overwrite: true,
+      });
     };
     const onScroll = () => {
       if (current) wrap(current, true);

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+
 import PageHeader from "@/components/admin/PageHeader";
 import { requirePageRole } from "@/server/session";
+
 import EventForm from "../EventForm";
 
 export const metadata: Metadata = { title: "New event" };

@@ -1,6 +1,7 @@
 import FooterGate from "@/components/gate/FooterGate";
 import { ArrowOutIcon } from "@/components/ui/Icons";
 import { LINKS, NAV_ITEMS } from "@/lib/links";
+
 import TransitionLink from "./TransitionLink";
 
 const SOCIALS = [
@@ -26,7 +27,9 @@ export default function Footer() {
           <a className="site-footer-email link-underline" href={`mailto:${LINKS.email}`}>
             {LINKS.email}
           </a>
-          <p className="mt-4 max-w-[30ch] text-small opacity-80">COMSATS University Islamabad, Lahore Campus, Raiwind Road, Lahore</p>
+          <p className="mt-4 max-w-[30ch] text-small opacity-80">
+            COMSATS University Islamabad, Lahore Campus, Raiwind Road, Lahore
+          </p>
         </div>
         <nav aria-label="Footer">
           <p className="label site-footer-heading">Pages</p>

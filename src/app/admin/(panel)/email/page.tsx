@@ -1,10 +1,12 @@
 import { Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+
 import PageHeader from "@/components/admin/PageHeader";
 import { Button } from "@/components/admin/ui/button";
 import { listCampaigns } from "@/server/queries/campaigns";
 import { requirePageRole } from "@/server/session";
+
 import CampaignsTable from "./CampaignsTable";
 
 export const metadata: Metadata = { title: "Email" };

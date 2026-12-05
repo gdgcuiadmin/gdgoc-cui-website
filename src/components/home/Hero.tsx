@@ -1,11 +1,19 @@
 "use client";
 
-import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import GateMark from "@/components/gate/GateMark";
-import { BEAM_TOP_ID, FOCUS, GOOGLE_HEX, SLABS, VIEWBOX, centroid } from "@/components/gate/gate-shape";
+import { useEffect, useRef } from "react";
+
 import { GateRenderer, hexToRgb, type GateColors } from "@/components/gate/gate-renderer";
+import {
+  BEAM_TOP_ID,
+  FOCUS,
+  GOOGLE_HEX,
+  SLABS,
+  VIEWBOX,
+  centroid,
+} from "@/components/gate/gate-shape";
+import GateMark from "@/components/gate/GateMark";
 import { WALK } from "@/components/gate/walk-phases";
 import TransitionLink from "@/components/site/TransitionLink";
 import { GdgBracket } from "@/components/ui/GdgMark";
@@ -25,7 +33,11 @@ const SLAB = "#303030";
 // Matches --color-blue-deep, so the walk lands seamlessly on the blue section that follows.
 const SECTION_BLUE = "#1967d2";
 const INTRO_MS = 1900;
-const COLORS: GateColors = { background: hexToRgb(PAPER), slab: hexToRgb(SLAB), portal: hexToRgb(SECTION_BLUE) };
+const COLORS: GateColors = {
+  background: hexToRgb(PAPER),
+  slab: hexToRgb(SLAB),
+  portal: hexToRgb(SECTION_BLUE),
+};
 const SVG_ZOOM = 14;
 const ZOOMED_VIEWBOX = [
   FOCUS[0] - (FOCUS[0] - VIEWBOX.x) / SVG_ZOOM,
@@ -41,7 +53,11 @@ function drawnGateRect(box: DOMRect) {
   const scale = Math.min(box.width / VIEWBOX.width, box.height / VIEWBOX.height);
   const width = VIEWBOX.width * scale;
   const height = VIEWBOX.height * scale;
-  return { left: box.left + (box.width - width) / 2, top: box.top + (box.height - height) / 2, width };
+  return {
+    left: box.left + (box.width - width) / 2,
+    top: box.top + (box.height - height) / 2,
+    width,
+  };
 }
 
 export default function Hero({ nextEvent }: { nextEvent?: HeroEvent }) {
@@ -70,36 +86,94 @@ export default function Hero({ nextEvent }: { nextEvent?: HeroEvent }) {
       const stageRect = stage.getBoundingClientRect();
       const drawn = drawnGateRect(svg.getBoundingClientRect());
       renderer.resize(stageRect.width, stageRect.height, canvasPixelRatio());
-      renderer.frameTo({ left: drawn.left - stageRect.left, top: drawn.top - stageRect.top, width: drawn.width });
+      renderer.frameTo({
+        left: drawn.left - stageRect.left,
+        top: drawn.top - stageRect.top,
+        width: drawn.width,
+      });
       renderer.renderWalk(progress, COLORS);
     };
 
     const ctx = gsap.context(() => {
       const tl = gsap.timeline({ defaults: { ease: "none" } });
       // Explicit start values: the CSS intro may still be running when these are recorded.
-      tl.fromTo("[data-hero-word='left']", { xPercent: 0, opacity: 1 }, { xPercent: -60, opacity: 0, duration: length(WALK.copyOut) }, WALK.copyOut[0]);
-      tl.fromTo("[data-hero-word='right']", { xPercent: 0, opacity: 1 }, { xPercent: 60, opacity: 0, duration: length(WALK.copyOut) }, WALK.copyOut[0]);
-      tl.fromTo("[data-hero-foot], .hero-hint", { y: 0, opacity: 1 }, { y: 40, opacity: 0, duration: WALK.copyOut[1] * 0.7 }, 0);
-      tl.fromTo("[data-hero-arrived]", { opacity: 0, scale: 0.86 }, { opacity: 1, scale: 1, ease: "power2.out", duration: length(WALK.arrived) }, WALK.arrived[0]);
+      tl.fromTo(
+        "[data-hero-word='left']",
+        { xPercent: 0, opacity: 1 },
+        { xPercent: -60, opacity: 0, duration: length(WALK.copyOut) },
+        WALK.copyOut[0],
+      );
+      tl.fromTo(
+        "[data-hero-word='right']",
+        { xPercent: 0, opacity: 1 },
+        { xPercent: 60, opacity: 0, duration: length(WALK.copyOut) },
+        WALK.copyOut[0],
+      );
+      tl.fromTo(
+        "[data-hero-foot], .hero-hint",
+        { y: 0, opacity: 1 },
+        { y: 40, opacity: 0, duration: WALK.copyOut[1] * 0.7 },
+        0,
+      );
+      tl.fromTo(
+        "[data-hero-arrived]",
+        { opacity: 0, scale: 0.86 },
+        { opacity: 1, scale: 1, ease: "power2.out", duration: length(WALK.arrived) },
+        WALK.arrived[0],
+      );
       // The brackets close in around the words: you're inside the tag.
-      tl.fromTo("[data-arrived-bracket='left']", { xPercent: -140 }, { xPercent: 0, ease: "power3.out", duration: length(WALK.arrived) }, WALK.arrived[0]);
-      tl.fromTo("[data-arrived-bracket='right']", { xPercent: 140 }, { xPercent: 0, ease: "power3.out", duration: length(WALK.arrived) }, WALK.arrived[0]);
+      tl.fromTo(
+        "[data-arrived-bracket='left']",
+        { xPercent: -140 },
+        { xPercent: 0, ease: "power3.out", duration: length(WALK.arrived) },
+        WALK.arrived[0],
+      );
+      tl.fromTo(
+        "[data-arrived-bracket='right']",
+        { xPercent: 140 },
+        { xPercent: 0, ease: "power3.out", duration: length(WALK.arrived) },
+        WALK.arrived[0],
+      );
       // Pins the timeline to exactly 0..1 so tween positions read as scroll progress.
       tl.set({}, {}, 1);
 
       if (!renderer) {
         // Zooming the viewBox keeps the vector sharp and cheap on the low-power devices that get this path.
-        if (svg) tl.to(svg, { attr: { viewBox: ZOOMED_VIEWBOX }, ease: "power3.in", duration: length(WALK.camera) }, WALK.camera[0]);
-        tl.to("[data-gate-portal]", { fill: SECTION_BLUE, duration: length(WALK.portalTint) }, WALK.portalTint[0]);
+        if (svg)
+          tl.to(
+            svg,
+            { attr: { viewBox: ZOOMED_VIEWBOX }, ease: "power3.in", duration: length(WALK.camera) },
+            WALK.camera[0],
+          );
+        tl.to(
+          "[data-gate-portal]",
+          { fill: SECTION_BLUE, duration: length(WALK.portalTint) },
+          WALK.portalTint[0],
+        );
         SLABS.forEach((slab) => {
           const [x, y] = centroid(slab.points);
           const isBeam = slab.id === BEAM_TOP_ID;
-          const offset = { x: (x - FOCUS[0]) * 1.4, y: (y - FOCUS[1]) * 1.4, ease: "power2.in", duration: length(WALK.scatter) };
+          const offset = {
+            x: (x - FOCUS[0]) * 1.4,
+            y: (y - FOCUS[1]) * 1.4,
+            ease: "power2.in",
+            duration: length(WALK.scatter),
+          };
           // The beam keeps its colour and carries the brackets with it, as in the 3D version.
-          const targets = isBeam ? [`[data-gate-slab='${slab.id}']`, "[data-gate-brackets]"] : `[data-gate-slab='${slab.id}']`;
-          tl.to(targets, isBeam ? offset : { ...offset, fill: GOOGLE_HEX[slab.scatterColor] }, WALK.scatter[0]);
+          const targets = isBeam
+            ? [`[data-gate-slab='${slab.id}']`, "[data-gate-brackets]"]
+            : `[data-gate-slab='${slab.id}']`;
+          tl.to(
+            targets,
+            isBeam ? offset : { ...offset, fill: GOOGLE_HEX[slab.scatterColor] },
+            WALK.scatter[0],
+          );
         });
-        tl.to(stage, { backgroundColor: SECTION_BLUE, duration: length(WALK.flood) }, WALK.flood[0]);
+        tl.to(
+          stage,
+          { backgroundColor: SECTION_BLUE, duration: length(WALK.flood) },
+          WALK.flood[0],
+        );
       }
 
       ScrollTrigger.create({
@@ -127,7 +201,9 @@ export default function Hero({ nextEvent }: { nextEvent?: HeroEvent }) {
       fitRenderer();
       resizeObserver = new ResizeObserver(fitRenderer);
       resizeObserver.observe(stage);
-      const introLeft = document.documentElement.classList.contains("intro") ? Math.max(0, INTRO_MS - performance.now()) : 0;
+      const introLeft = document.documentElement.classList.contains("intro")
+        ? Math.max(0, INTRO_MS - performance.now())
+        : 0;
       swapTimer = window.setTimeout(() => {
         stage.dataset.renderer = "webgl";
       }, introLeft);
@@ -177,7 +253,11 @@ export default function Hero({ nextEvent }: { nextEvent?: HeroEvent }) {
               </a>
               <TransitionLink href="/#events" className="hero-next">
                 <span className="label">Next event</span>
-                <span className="hero-next-title">{nextEvent ? `${nextEvent.title}, ${nextEvent.when}` : "Being planned. See past events"}</span>
+                <span className="hero-next-title">
+                  {nextEvent
+                    ? `${nextEvent.title}, ${nextEvent.when}`
+                    : "Being planned. See past events"}
+                </span>
               </TransitionLink>
             </div>
           </div>

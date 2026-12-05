@@ -7,8 +7,16 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+
 import { put } from "@vercel/blob";
-import { EXTENSIONS, LOCAL_UPLOAD_PATH, UPLOAD_TARGETS, uploadProblem, type UploadTarget } from "@/lib/uploads";
+
+import {
+  EXTENSIONS,
+  LOCAL_UPLOAD_PATH,
+  UPLOAD_TARGETS,
+  uploadProblem,
+  type UploadTarget,
+} from "@/lib/uploads";
 
 export const LOCAL_UPLOAD_DIR = path.join(process.cwd(), ".uploads");
 
@@ -25,10 +33,17 @@ export async function storeImage(file: Blob, target: UploadTarget): Promise<stri
   if (blobEnabled()) {
     // The token is passed on purpose: without it the SDK prefers a Vercel OIDC token when it can find one
     // (e.g. after `vercel link`), which fails for environments the store doesn't allow.
-    const blob = await put(pathname, file, { access: "public", contentType: file.type, token: process.env.BLOB_READ_WRITE_TOKEN });
+    const blob = await put(pathname, file, {
+      access: "public",
+      contentType: file.type,
+      token: process.env.BLOB_READ_WRITE_TOKEN,
+    });
     return blob.url;
   }
-  if (!localStorageAllowed()) throw new Error("Uploads need a Vercel Blob store. Connect one to the project to set BLOB_READ_WRITE_TOKEN.");
+  if (!localStorageAllowed())
+    throw new Error(
+      "Uploads need a Vercel Blob store. Connect one to the project to set BLOB_READ_WRITE_TOKEN.",
+    );
   const filePath = path.join(LOCAL_UPLOAD_DIR, pathname);
   await mkdir(path.dirname(filePath), { recursive: true });
   await writeFile(filePath, Buffer.from(await file.arrayBuffer()));
@@ -38,6 +53,9 @@ export async function storeImage(file: Blob, target: UploadTarget): Promise<stri
 /** The file behind a local /uploads/ path, or null if the path tries to leave the uploads folder. */
 export function localUploadFile(src: string): string | null {
   if (!src.startsWith(LOCAL_UPLOAD_PATH)) return null;
-  const filePath = path.resolve(LOCAL_UPLOAD_DIR, decodeURIComponent(src.slice(LOCAL_UPLOAD_PATH.length).split("?")[0] ?? ""));
+  const filePath = path.resolve(
+    LOCAL_UPLOAD_DIR,
+    decodeURIComponent(src.slice(LOCAL_UPLOAD_PATH.length).split("?")[0] ?? ""),
+  );
   return filePath.startsWith(LOCAL_UPLOAD_DIR + path.sep) ? filePath : null;
 }

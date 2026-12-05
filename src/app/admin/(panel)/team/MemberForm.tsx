@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
+
 import Field from "@/components/admin/Field";
 import FormFooter from "@/components/admin/FormFooter";
 import FormSection from "@/components/admin/FormSection";
@@ -30,7 +31,19 @@ const toInput = (m: MemberRow | null): MemberFormInput => ({
   isLead: m?.isLead ?? false,
 });
 
-function SwitchRow({ id, label, hint, checked, onChange }: { id: string; label: string; hint: string; checked: boolean; onChange: (v: boolean) => void }) {
+function SwitchRow({
+  id,
+  label,
+  hint,
+  checked,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  hint: string;
+  checked: boolean;
+  onChange: (v: boolean) => void;
+}) {
   return (
     <div className="flex items-start justify-between gap-6 rounded-lg border p-4">
       <div>
@@ -42,7 +55,13 @@ function SwitchRow({ id, label, hint, checked, onChange }: { id: string; label: 
   );
 }
 
-export default function MemberForm({ member, currentLead }: { member: MemberRow | null; currentLead: string | null }) {
+export default function MemberForm({
+  member,
+  currentLead,
+}: {
+  member: MemberRow | null;
+  currentLead: string | null;
+}) {
   const form = useForm({ resolver: zodResolver(memberFormSchema), defaultValues: toInput(member) });
   const { register, control, formState, watch } = form;
   const { errors } = formState;
@@ -60,7 +79,12 @@ export default function MemberForm({ member, currentLead }: { member: MemberRow 
           <Field label="Name" htmlFor="name" error={errors.name?.message}>
             <Input id="name" aria-invalid={Boolean(errors.name)} {...register("name")} />
           </Field>
-          <Field label="Position" htmlFor="position" hint="e.g. Tech Lead, Organizer (Lead)" error={errors.position?.message}>
+          <Field
+            label="Position"
+            htmlFor="position"
+            hint="e.g. Tech Lead, Organizer (Lead)"
+            error={errors.position?.message}
+          >
             <Input id="position" {...register("position")} />
           </Field>
         </div>
@@ -70,29 +94,67 @@ export default function MemberForm({ member, currentLead }: { member: MemberRow 
         <Field
           label="Bio"
           htmlFor="bio"
-          hint={isLead ? "Shown in the lead section. Leave a blank line between paragraphs; the first one is set larger." : "Only the lead's bio is shown on the site."}
+          hint={
+            isLead
+              ? "Shown in the lead section. Leave a blank line between paragraphs; the first one is set larger."
+              : "Only the lead's bio is shown on the site."
+          }
           error={errors.bio?.message}
         >
           <Textarea id="bio" rows={isLead ? 10 : 4} {...register("bio")} />
         </Field>
-        <Field label="Photo" htmlFor="imageUrl" hint={isLead ? "A portrait, at least 1200 px tall." : "A square or portrait crop works best."} error={errors.imageUrl?.message}>
+        <Field
+          label="Photo"
+          htmlFor="imageUrl"
+          hint={
+            isLead ? "A portrait, at least 1200 px tall." : "A square or portrait crop works best."
+          }
+          error={errors.imageUrl?.message}
+        >
           <Controller
             control={control}
             name="imageUrl"
-            render={({ field }) => <ImageField id="imageUrl" target="team" aspect="aspect-[4/5]" value={field.value} onChange={field.onChange} invalid={Boolean(errors.imageUrl)} />}
+            render={({ field }) => (
+              <ImageField
+                id="imageUrl"
+                target="team"
+                aspect="aspect-[4/5]"
+                value={field.value}
+                onChange={field.onChange}
+                invalid={Boolean(errors.imageUrl)}
+              />
+            )}
           />
         </Field>
       </FormSection>
 
       <FormSection title="Links" description="Each one shows as a link under their name.">
         <Field label="LinkedIn" htmlFor="linkedinUrl" error={errors.linkedinUrl?.message}>
-          <Input id="linkedinUrl" type="url" inputMode="url" placeholder="https://www.linkedin.com/in/…" {...register("linkedinUrl")} />
+          <Input
+            id="linkedinUrl"
+            type="url"
+            inputMode="url"
+            placeholder="https://www.linkedin.com/in/…"
+            {...register("linkedinUrl")}
+          />
         </Field>
         <Field label="GitHub" htmlFor="githubUrl" error={errors.githubUrl?.message}>
-          <Input id="githubUrl" type="url" inputMode="url" placeholder="https://github.com/…" {...register("githubUrl")} />
+          <Input
+            id="githubUrl"
+            type="url"
+            inputMode="url"
+            placeholder="https://github.com/…"
+            {...register("githubUrl")}
+          />
         </Field>
         <Field label="X (Twitter)" htmlFor="twitterUrl" error={errors.twitterUrl?.message}>
-          <Input id="twitterUrl" type="url" inputMode="url" placeholder="https://x.com/…" {...register("twitterUrl")} />
+          <Input
+            id="twitterUrl"
+            type="url"
+            inputMode="url"
+            placeholder="https://x.com/…"
+            {...register("twitterUrl")}
+          />
         </Field>
         <Field label="Email" htmlFor="email" error={errors.email?.message}>
           <Input id="email" type="email" {...register("email")} />
@@ -104,25 +166,56 @@ export default function MemberForm({ member, currentLead }: { member: MemberRow 
           control={control}
           name="isLead"
           render={({ field }) => (
-            <SwitchRow id="isLead" label="Team lead" hint="Gets the large section at the top of /team instead of a card." checked={field.value} onChange={field.onChange} />
+            <SwitchRow
+              id="isLead"
+              label="Team lead"
+              hint="Gets the large section at the top of /team instead of a card."
+              checked={field.value}
+              onChange={field.onChange}
+            />
           )}
         />
         {replacesLead && (
           <p className="-mt-2 rounded-md bg-warning/15 px-3 py-2 text-sm">
-            {currentLead} is the lead now. Saving makes this person the lead instead, and {currentLead} becomes a regular member.
+            {currentLead} is the lead now. Saving makes this person the lead instead, and{" "}
+            {currentLead} becomes a regular member.
           </p>
         )}
         <Controller
           control={control}
           name="active"
-          render={({ field }) => <SwitchRow id="active" label="Show on the site" hint="Turn off for alumni or people on a break." checked={field.value} onChange={field.onChange} />}
+          render={({ field }) => (
+            <SwitchRow
+              id="active"
+              label="Show on the site"
+              hint="Turn off for alumni or people on a break."
+              checked={field.value}
+              onChange={field.onChange}
+            />
+          )}
         />
-        <Field label="Order" htmlFor="orderIndex" hint="Lower numbers come first in the core team grid." error={errors.orderIndex?.message} className="max-w-40">
-          <Input id="orderIndex" type="number" min={0} step={1} {...register("orderIndex", { valueAsNumber: true })} />
+        <Field
+          label="Order"
+          htmlFor="orderIndex"
+          hint="Lower numbers come first in the core team grid."
+          error={errors.orderIndex?.message}
+          className="max-w-40"
+        >
+          <Input
+            id="orderIndex"
+            type="number"
+            min={0}
+            step={1}
+            {...register("orderIndex", { valueAsNumber: true })}
+          />
         </Field>
       </FormSection>
 
-      <FormFooter cancelHref="/admin/team" submitting={formState.isSubmitting} submitLabel={member ? "Save member" : "Add member"} />
+      <FormFooter
+        cancelHref="/admin/team"
+        submitting={formState.isSubmitting}
+        submitLabel={member ? "Save member" : "Add member"}
+      />
     </form>
   );
 }

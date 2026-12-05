@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+
 import PageHeader from "@/components/admin/PageHeader";
 import { listEventOptions, listPhotos } from "@/server/queries/content";
 import { requirePageRole } from "@/server/session";
+
 import PhotoForm from "../PhotoForm";
 
 export const metadata: Metadata = { title: "Add photo" };

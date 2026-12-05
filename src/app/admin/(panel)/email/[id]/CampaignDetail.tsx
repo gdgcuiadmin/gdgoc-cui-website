@@ -4,12 +4,19 @@ import { Pause, Play, RotateCcw, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+
 import ConfirmAction from "@/components/admin/ConfirmAction";
 import PageHeader from "@/components/admin/PageHeader";
 import StatusBadge from "@/components/admin/StatusBadge";
 import { Button } from "@/components/admin/ui/button";
 import { cn } from "@/components/admin/utils";
-import { deleteCampaign, pauseCampaign, retryCampaign, sendNext, startCampaign } from "@/server/actions/campaigns";
+import {
+  deleteCampaign,
+  pauseCampaign,
+  retryCampaign,
+  sendNext,
+  startCampaign,
+} from "@/server/actions/campaigns";
 import type { CampaignDetail as Detail } from "@/server/queries/campaigns";
 
 const SEND_GAP_MS = 1000;
@@ -83,7 +90,8 @@ export default function CampaignDetail({ campaign }: { campaign: Detail }) {
   const { running, start, pause } = useSender(campaign.id);
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
 
-  const byStatus = (status: string) => campaign.recipients.filter((r) => r.status === status).length;
+  const byStatus = (status: string) =>
+    campaign.recipients.filter((r) => r.status === status).length;
   const pending = byStatus("pending");
   const stuck = byStatus("sending");
   const { totalCount: total, sentCount: sent, failedCount: failed } = campaign;
@@ -109,7 +117,8 @@ export default function CampaignDetail({ campaign }: { campaign: Detail }) {
     router.refresh();
   };
 
-  const visible = filter === "all" ? campaign.recipients : campaign.recipients.filter((r) => r.status === filter);
+  const visible =
+    filter === "all" ? campaign.recipients : campaign.recipients.filter((r) => r.status === filter);
 
   return (
     <>
@@ -149,7 +158,12 @@ export default function CampaignDetail({ campaign }: { campaign: Detail }) {
                   </Button>
                 }
                 title={`Delete “${campaign.name}”?`}
-                description={<p>Its recipient list and sending history are deleted. Emails already sent can&rsquo;t be unsent.</p>}
+                description={
+                  <p>
+                    Its recipient list and sending history are deleted. Emails already sent
+                    can&rsquo;t be unsent.
+                  </p>
+                }
                 success="Campaign deleted."
                 action={() => deleteCampaign(campaign.id)}
                 onDone={() => router.push("/admin/email")}
@@ -160,18 +174,23 @@ export default function CampaignDetail({ campaign }: { campaign: Detail }) {
       />
 
       {running && (
-        <p className="mt-6 rounded-md bg-brand-blue/10 px-4 py-3 text-sm">Sending from this tab. Keep it open. Pausing or closing it is safe, and you can resume later.</p>
+        <p className="mt-6 rounded-md bg-brand-blue/10 px-4 py-3 text-sm">
+          Sending from this tab. Keep it open. Pausing or closing it is safe, and you can resume
+          later.
+        </p>
       )}
       {elsewhere && (
         <p className="mt-6 rounded-md bg-warning/15 px-4 py-3 text-sm">
-          This campaign is sending from another tab, or a tab closed mid-send. This page updates every few seconds.
+          This campaign is sending from another tab, or a tab closed mid-send. This page updates
+          every few seconds.
         </p>
       )}
 
       <section className="mt-8 rounded-xl border bg-card p-6">
         <div className="flex flex-wrap justify-between gap-2 text-sm">
           <span>
-            <span className="font-medium tabular-nums">{sent}</span> sent, <span className="tabular-nums">{failed}</span> failed,{" "}
+            <span className="font-medium tabular-nums">{sent}</span> sent,{" "}
+            <span className="tabular-nums">{failed}</span> failed,{" "}
             <span className="tabular-nums">{Math.max(total - sent - failed, 0)}</span> to go
           </span>
           <span className="text-muted-foreground tabular-nums">{total} total</span>
@@ -184,8 +203,14 @@ export default function CampaignDetail({ campaign }: { campaign: Detail }) {
           aria-valuemax={total}
           aria-valuenow={sent + failed}
         >
-          <div className="bg-success transition-[width] duration-500" style={{ width: `${(sent / Math.max(total, 1)) * 100}%` }} />
-          <div className="bg-destructive transition-[width] duration-500" style={{ width: `${(failed / Math.max(total, 1)) * 100}%` }} />
+          <div
+            className="bg-success transition-[width] duration-500"
+            style={{ width: `${(sent / Math.max(total, 1)) * 100}%` }}
+          />
+          <div
+            className="bg-destructive transition-[width] duration-500"
+            style={{ width: `${(failed / Math.max(total, 1)) * 100}%` }}
+          />
         </div>
         <dl className="mt-6 grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-[8rem_1fr]">
           <dt className="text-muted-foreground">From</dt>
@@ -207,20 +232,32 @@ export default function CampaignDetail({ campaign }: { campaign: Detail }) {
             </>
           )}
         </dl>
-        <pre className="mt-4 max-h-64 overflow-y-auto rounded-lg bg-muted/50 p-4 font-sans text-sm whitespace-pre-wrap">{campaign.body}</pre>
+        <pre className="mt-4 max-h-64 overflow-y-auto rounded-lg bg-muted/50 p-4 font-sans text-sm whitespace-pre-wrap">
+          {campaign.body}
+        </pre>
       </section>
 
       <section className="mt-8 overflow-hidden rounded-xl border bg-card">
-        <div className="flex flex-wrap gap-1.5 border-b p-3" role="group" aria-label="Filter recipients">
+        <div
+          className="flex flex-wrap gap-1.5 border-b p-3"
+          role="group"
+          aria-label="Filter recipients"
+        >
           {FILTERS.map((f) => (
             <button
               key={f}
               type="button"
               aria-pressed={filter === f}
               onClick={() => setFilter(f)}
-              className={cn("rounded-full px-3 py-1 text-sm text-muted-foreground capitalize hover:bg-accent", filter === f && "bg-primary text-primary-foreground hover:bg-primary")}
+              className={cn(
+                "rounded-full px-3 py-1 text-sm text-muted-foreground capitalize hover:bg-accent",
+                filter === f && "bg-primary text-primary-foreground hover:bg-primary",
+              )}
             >
-              {f} <span className="tabular-nums opacity-70">{f === "all" ? campaign.recipients.length : byStatus(f)}</span>
+              {f}{" "}
+              <span className="tabular-nums opacity-70">
+                {f === "all" ? campaign.recipients.length : byStatus(f)}
+              </span>
             </button>
           ))}
         </div>
@@ -242,12 +279,16 @@ export default function CampaignDetail({ campaign }: { campaign: Detail }) {
                   <td className="px-4 py-2">
                     <StatusBadge status={r.status} />
                   </td>
-                  <td className="hidden px-4 py-2 text-xs text-destructive md:table-cell">{r.error}</td>
+                  <td className="hidden px-4 py-2 text-xs text-destructive md:table-cell">
+                    {r.error}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
-          {visible.length === 0 && <p className="px-4 py-8 text-center text-sm text-muted-foreground">No one here.</p>}
+          {visible.length === 0 && (
+            <p className="px-4 py-8 text-center text-sm text-muted-foreground">No one here.</p>
+          )}
         </div>
       </section>
     </>

@@ -1,5 +1,6 @@
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { NextResponse } from "next/server";
+
 import { isUploadTarget, MAX_UPLOAD_BYTES, UPLOAD_TARGETS, uploadProblem } from "@/lib/uploads";
 import { AuthError, requireRole } from "@/server/session";
 import { blobEnabled, storeImage } from "@/server/storage";
@@ -21,7 +22,10 @@ export async function POST(request: Request) {
         request,
         onBeforeGenerateToken: async (pathname, clientPayload) => {
           await requireRole("editor");
-          if (!isUploadTarget(clientPayload) || !pathname.startsWith(`${UPLOAD_TARGETS[clientPayload].folder}/`)) {
+          if (
+            !isUploadTarget(clientPayload) ||
+            !pathname.startsWith(`${UPLOAD_TARGETS[clientPayload].folder}/`)
+          ) {
             throw new Error("Unknown upload target.");
           }
           return {
@@ -38,7 +42,8 @@ export async function POST(request: Request) {
     const form = await request.formData();
     const target = form.get("target");
     const file = form.get("file");
-    if (!isUploadTarget(target) || !(file instanceof File)) return fail("Send one image and its target.");
+    if (!isUploadTarget(target) || !(file instanceof File))
+      return fail("Send one image and its target.");
     const problem = uploadProblem(target, file.type, file.size);
     if (problem) return fail(problem);
     return NextResponse.json({ url: await storeImage(file, target) });

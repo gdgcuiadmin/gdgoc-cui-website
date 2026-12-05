@@ -6,4 +6,8 @@ export const formatDay = (isoDate: string) => {
 };
 
 export const formatDateTime = (date: Date | string) =>
-  new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Karachi" }).format(new Date(date));
+  new Intl.DateTimeFormat("en-GB", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Asia/Karachi",
+  }).format(new Date(date));

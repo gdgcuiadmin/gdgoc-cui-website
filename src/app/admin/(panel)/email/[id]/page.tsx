@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+
 import { getCampaign } from "@/server/queries/campaigns";
 import { requirePageRole } from "@/server/session";
+
 import CampaignDetail from "./CampaignDetail";
 
 export const metadata: Metadata = { title: "Campaign" };

@@ -1,7 +1,15 @@
 import "server-only";
 import { sql } from "drizzle-orm";
+
 import { db } from "../db/client";
-import { campaigns, eventCertificates, events, galleryImages, resources, teamMembers } from "../db/schema";
+import {
+  campaigns,
+  eventCertificates,
+  events,
+  galleryImages,
+  resources,
+  teamMembers,
+} from "../db/schema";
 
 export interface DashboardCounts {
   upcomingEvents: number;

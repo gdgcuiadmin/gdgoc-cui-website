@@ -9,8 +9,10 @@ export default function Join() {
           Walk in any time.
         </h2>
         <div className="join-body">
-          <p className="text-lead max-w-[38ch]" data-reveal="up">
-            Membership is free and open to every COMSATS Lahore student, from any department or semester. Join on the GDG community page to get event invites, and hop into the WhatsApp group for everything else.
+          <p className="max-w-[38ch] text-lead" data-reveal="up">
+            Membership is free and open to every COMSATS Lahore student, from any department or
+            semester. Join on the GDG community page to get event invites, and hop into the WhatsApp
+            group for everything else.
           </p>
           <div className="join-actions" data-reveal="stagger">
             <a className="btn" href={LINKS.community} target="_blank" rel="noreferrer">

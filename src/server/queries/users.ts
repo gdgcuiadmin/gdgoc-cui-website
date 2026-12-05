@@ -1,12 +1,17 @@
 import "server-only";
 import { asc, desc, eq, max, sql } from "drizzle-orm";
+
 import { db } from "../db/client";
 import { allowlist, session, user } from "../db/schema";
 
 /** Everyone who can sign in, plus anyone who signed in before and has since been removed. */
 export async function listStaff() {
   const lastSeen = db
-    .select({ userId: session.userId, lastSeen: max(session.updatedAt).as("last_seen"), active: sql<number>`count(*) filter (where ${session.expiresAt} > now())::int`.as("active") })
+    .select({
+      userId: session.userId,
+      lastSeen: max(session.updatedAt).as("last_seen"),
+      active: sql<number>`count(*) filter (where ${session.expiresAt} > now())::int`.as("active"),
+    })
     .from(session)
     .groupBy(session.userId)
     .as("last_seen");

@@ -47,10 +47,7 @@ export const CampaignInputSchema = v.object({
   recipients: v.pipe(
     v.array(RecipientSchema),
     v.minLength(1, "Add at least one recipient"),
-    v.maxLength(
-      MAX_RECIPIENTS,
-      `A campaign can have at most ${MAX_RECIPIENTS} recipients`,
-    ),
+    v.maxLength(MAX_RECIPIENTS, `A campaign can have at most ${MAX_RECIPIENTS} recipients`),
   ),
 });
 

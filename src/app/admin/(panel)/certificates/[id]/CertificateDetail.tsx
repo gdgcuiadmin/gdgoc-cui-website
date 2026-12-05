@@ -4,11 +4,12 @@ import { Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import PeopleImport, { type Person } from "@/components/admin/PeopleImport";
+
 import ConfirmAction from "@/components/admin/ConfirmAction";
 import DataTable, { type ColumnDef } from "@/components/admin/DataTable";
 import FormSection from "@/components/admin/FormSection";
 import ImageField from "@/components/admin/ImageField";
+import PeopleImport, { type Person } from "@/components/admin/PeopleImport";
 import { Button } from "@/components/admin/ui/button";
 import { addAttendees, removeAttendees, replaceTemplate } from "@/server/actions/certificates";
 import type { CertificateDetail as Detail } from "@/server/queries/certificates";
@@ -27,7 +28,9 @@ function AddAttendees({ certificateId }: { certificateId: string }) {
         toast.error(result.error);
         return;
       }
-      toast.success(`${result.data.added} added${result.data.skipped ? `, ${result.data.skipped} were already on the list` : ""}.`);
+      toast.success(
+        `${result.data.added} added${result.data.skipped ? `, ${result.data.skipped} were already on the list` : ""}.`,
+      );
       setAttendees([]);
       setKey((k) => k + 1);
       router.refresh();
@@ -60,7 +63,13 @@ function Template({ certificateId, url }: { certificateId: string; url: string }
     });
   return (
     <div className="space-y-3">
-      <ImageField target="certificates" accept="image/png,image/jpeg" aspect="aspect-[1.414/1]" value={value} onChange={setValue} />
+      <ImageField
+        target="certificates"
+        accept="image/png,image/jpeg"
+        aspect="aspect-[1.414/1]"
+        value={value}
+        onChange={setValue}
+      />
       {value !== url && value && (
         <Button type="button" onClick={save} disabled={pending}>
           {pending ? "Saving…" : "Use this template"}
@@ -72,8 +81,16 @@ function Template({ certificateId, url }: { certificateId: string; url: string }
 
 export default function CertificateDetail({ certificate }: { certificate: Detail }) {
   const columns: ColumnDef<Row, unknown>[] = [
-    { accessorKey: "name", header: "Name", cell: ({ row }) => <span className="font-medium">{row.original.name}</span> },
-    { accessorKey: "email", header: "Email", cell: ({ row }) => <span className="text-muted-foreground">{row.original.email}</span> },
+    {
+      accessorKey: "name",
+      header: "Name",
+      cell: ({ row }) => <span className="font-medium">{row.original.name}</span>,
+    },
+    {
+      accessorKey: "email",
+      header: "Email",
+      cell: ({ row }) => <span className="text-muted-foreground">{row.original.email}</span>,
+    },
     {
       id: "actions",
       header: () => <span className="sr-only">Actions</span>,
@@ -99,13 +116,27 @@ export default function CertificateDetail({ certificate }: { certificate: Detail
 
   return (
     <div className="mt-10">
-      <FormSection title="Attendees" description="Everyone here can download the certificate with their email.">
-        <DataTable columns={columns} data={certificate.attendees} searchPlaceholder="Search by name or email" empty="No attendees yet. Import a list below." />
+      <FormSection
+        title="Attendees"
+        description="Everyone here can download the certificate with their email."
+      >
+        <DataTable
+          columns={columns}
+          data={certificate.attendees}
+          searchPlaceholder="Search by name or email"
+          empty="No attendees yet. Import a list below."
+        />
       </FormSection>
-      <FormSection title="Add attendees" description="Import another list. People already on it are skipped.">
+      <FormSection
+        title="Add attendees"
+        description="Import another list. People already on it are skipped."
+      >
         <AddAttendees certificateId={certificate.id} />
       </FormSection>
-      <FormSection title="Template" description="Replacing it changes the PDF for everyone from now on.">
+      <FormSection
+        title="Template"
+        description="Replacing it changes the PDF for everyone from now on."
+      >
         <Template certificateId={certificate.id} url={certificate.templateUrl} />
       </FormSection>
     </div>

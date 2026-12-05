@@ -4,6 +4,7 @@ import { upload as uploadToBlob } from "@vercel/blob/client";
 import { ImageUp, Link2, Loader2, X } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { toast } from "sonner";
+
 import { Button } from "@/components/admin/ui/button";
 import { Input } from "@/components/admin/ui/input";
 import { cn } from "@/components/admin/utils";
@@ -105,11 +106,31 @@ export default function ImageField({
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <input ref={fileRef} type="file" accept={accept} className="sr-only" tabIndex={-1} onChange={(e) => void upload(e.target.files?.[0])} />
-        <Button type="button" variant="outline" size="sm" onClick={() => fileRef.current?.click()} disabled={uploading}>
+        <input
+          ref={fileRef}
+          type="file"
+          accept={accept}
+          className="sr-only"
+          tabIndex={-1}
+          onChange={(e) => void upload(e.target.files?.[0])}
+        />
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => fileRef.current?.click()}
+          disabled={uploading}
+        >
           <ImageUp /> {value ? "Replace" : "Upload"}
         </Button>
-        <Button type="button" variant="ghost" size="sm" onClick={() => setPasting((v) => !v)} aria-expanded={pasting} aria-controls={inputId}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() => setPasting((v) => !v)}
+          aria-expanded={pasting}
+          aria-controls={inputId}
+        >
           <Link2 /> Paste a link
         </Button>
         {value && (

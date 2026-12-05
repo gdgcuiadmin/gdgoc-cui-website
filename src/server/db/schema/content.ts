@@ -1,5 +1,16 @@
 import { sql } from "drizzle-orm";
-import { boolean, date, index, integer, pgEnum, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  date,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  text,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+
 import { createdAt, httpUrlCheck, id, imageSrcCheck, updatedAt } from "./columns";
 
 export const eventStatus = pgEnum("event_status", ["upcoming", "completed", "cancelled"]);
@@ -16,7 +27,10 @@ export const events = pgTable(
     location: text("location").notNull().default(""),
     status: eventStatus("status").notNull().default("upcoming"),
     color: eventColor("color").notNull().default("blue"),
-    tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
+    tags: text("tags")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     imageUrl: text("image_url"),
     registrationUrl: text("registration_url"),
     createdAt: createdAt(),
@@ -50,7 +64,9 @@ export const teamMembers = pgTable(
   },
   (t) => [
     // At most one row can be the lead.
-    uniqueIndex("team_members_one_lead_idx").on(t.isLead).where(sql`${t.isLead}`),
+    uniqueIndex("team_members_one_lead_idx")
+      .on(t.isLead)
+      .where(sql`${t.isLead}`),
     index("team_members_active_order_idx").on(t.active, t.orderIndex),
     imageSrcCheck("team_members_image_url_check", t.imageUrl),
     httpUrlCheck("team_members_linkedin_url_check", t.linkedinUrl),
@@ -72,7 +88,10 @@ export const galleryImages = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index("gallery_images_order_idx").on(t.orderIndex), imageSrcCheck("gallery_images_image_url_check", t.imageUrl)],
+  (t) => [
+    index("gallery_images_order_idx").on(t.orderIndex),
+    imageSrcCheck("gallery_images_image_url_check", t.imageUrl),
+  ],
 );
 
 export const resources = pgTable(
@@ -89,5 +108,8 @@ export const resources = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index("resources_category_order_idx").on(t.category, t.orderIndex), httpUrlCheck("resources_url_check", t.url)],
+  (t) => [
+    index("resources_category_order_idx").on(t.category, t.orderIndex),
+    httpUrlCheck("resources_url_check", t.url),
+  ],
 );

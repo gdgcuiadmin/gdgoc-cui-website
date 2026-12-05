@@ -1,0 +1,31 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 100,
+  "ignorePatterns": [
+    ".agents/**",
+    ".claude/**",
+    ".next/**",
+    ".worktrees/**",
+    "drizzle/**",
+    "next-env.d.ts",
+    "public/**",
+    "team.csv"
+  ],
+  "sortImports": true,
+  "sortPackageJson": false,
+  "sortTailwindcss": {
+    "stylesheet": "./src/app/(site)/globals.css",
+    "functions": ["cn", "clsx", "cva"]
+  },
+  "overrides": [
+    {
+      "files": ["src/app/admin/**", "src/components/admin/**"],
+      "options": {
+        "sortTailwindcss": {
+          "stylesheet": "./src/app/admin/admin.css",
+          "functions": ["cn", "clsx", "cva"]
+        }
+      }
+    }
+  ]
+}

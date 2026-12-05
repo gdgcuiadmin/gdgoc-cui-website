@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
+
 import {
   AlertDialog,
   AlertDialogAction,
@@ -66,7 +67,11 @@ export default function ConfirmAction({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
-          <AlertDialogAction className={buttonVariants({ variant: "destructive" })} onClick={confirm} disabled={pending}>
+          <AlertDialogAction
+            className={buttonVariants({ variant: "destructive" })}
+            onClick={confirm}
+            disabled={pending}
+          >
             {pending ? "Working…" : confirmLabel}
           </AlertDialogAction>
         </AlertDialogFooter>

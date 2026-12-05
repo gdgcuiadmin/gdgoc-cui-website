@@ -1,12 +1,33 @@
 "use client";
 
-import { Award, BookOpen, CalendarDays, ExternalLink, Images, LayoutDashboard, LogOut, Mail, Menu, ShieldCheck, Users, X } from "lucide-react";
+import {
+  Award,
+  BookOpen,
+  CalendarDays,
+  ExternalLink,
+  Images,
+  LayoutDashboard,
+  LogOut,
+  Mail,
+  Menu,
+  ShieldCheck,
+  Users,
+  X,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/admin/ui/avatar";
 import { Button } from "@/components/admin/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/admin/ui/dropdown-menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/admin/ui/dropdown-menu";
 import { cn } from "@/components/admin/utils";
 import GdgMark from "@/components/ui/GdgMark";
 import { authClient } from "@/lib/auth-client";
@@ -86,12 +107,16 @@ function UserMenu({ user }: { user: NavUser }) {
           </Avatar>
           <span className="min-w-0 flex-1">
             <span className="block truncate font-medium">{user.name}</span>
-            <span className="block truncate text-xs text-muted-foreground capitalize">{user.role}</span>
+            <span className="block truncate text-xs text-muted-foreground capitalize">
+              {user.role}
+            </span>
           </span>
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" side="top" className="w-60">
-        <DropdownMenuLabel className="truncate font-normal text-muted-foreground">{user.email}</DropdownMenuLabel>
+        <DropdownMenuLabel className="truncate font-normal text-muted-foreground">
+          {user.email}
+        </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <a href="/" target="_blank" rel="noreferrer">
@@ -108,7 +133,10 @@ function UserMenu({ user }: { user: NavUser }) {
 
 function Brand() {
   return (
-    <Link href="/admin" className="flex items-center gap-2.5 rounded-md px-2 py-1 text-sm font-semibold tracking-tight">
+    <Link
+      href="/admin"
+      className="flex items-center gap-2.5 rounded-md px-2 py-1 text-sm font-semibold tracking-tight"
+    >
       <GdgMark className="h-5 w-auto" />
       <span>GDGoC COMSATS Lahore</span>
     </Link>
@@ -136,13 +164,22 @@ export default function AdminNav({ user }: { user: NavUser }) {
       <header className="sticky top-0 z-30 border-b border-sidebar-border bg-sidebar/95 backdrop-blur lg:hidden">
         <div className="flex h-14 items-center justify-between px-4">
           <Brand />
-          <Button variant="ghost" size="icon" aria-expanded={open} aria-controls="admin-mobile-nav" onClick={() => setOpen((v) => !v)}>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-expanded={open}
+            aria-controls="admin-mobile-nav"
+            onClick={() => setOpen((v) => !v)}
+          >
             {open ? <X /> : <Menu />}
             <span className="sr-only">{open ? "Close menu" : "Open menu"}</span>
           </Button>
         </div>
         {open && (
-          <div id="admin-mobile-nav" className="space-y-3 border-t border-sidebar-border px-3 pt-3 pb-4">
+          <div
+            id="admin-mobile-nav"
+            className="space-y-3 border-t border-sidebar-border px-3 pt-3 pb-4"
+          >
             <nav aria-label="Admin">
               <NavLinks isAdmin={isAdmin} onNavigate={() => setOpen(false)} />
             </nav>

@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+
 import { SITE_URL } from "@/lib/links";
 
 const ROUTES = ["", "/team", "/hackathon", "/certificates", "/contact", "/terms", "/privacy"];

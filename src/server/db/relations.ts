@@ -1,6 +1,7 @@
 import { defineRelations } from "drizzle-orm";
-import { authRelations } from "./schema/auth";
+
 import * as schema from "./schema";
+import { authRelations } from "./schema/auth";
 
 const appRelations = defineRelations(schema, (r) => ({
   events: {
@@ -15,18 +16,29 @@ const appRelations = defineRelations(schema, (r) => ({
     attendees: r.many.certificateAttendees(),
   },
   certificateAttendees: {
-    certificate: r.one.eventCertificates({ from: r.certificateAttendees.certificateId, to: r.eventCertificates.id, optional: false }),
+    certificate: r.one.eventCertificates({
+      from: r.certificateAttendees.certificateId,
+      to: r.eventCertificates.id,
+      optional: false,
+    }),
   },
   campaigns: {
     recipients: r.many.campaignRecipients(),
     creator: r.one.user({ from: r.campaigns.createdBy, to: r.user.id }),
-    certificate: r.one.eventCertificates({ from: r.campaigns.certificateId, to: r.eventCertificates.id }),
+    certificate: r.one.eventCertificates({
+      from: r.campaigns.certificateId,
+      to: r.eventCertificates.id,
+    }),
   },
   allowlist: {
     adder: r.one.user({ from: r.allowlist.addedBy, to: r.user.id }),
   },
   campaignRecipients: {
-    campaign: r.one.campaigns({ from: r.campaignRecipients.campaignId, to: r.campaigns.id, optional: false }),
+    campaign: r.one.campaigns({
+      from: r.campaignRecipients.campaignId,
+      to: r.campaigns.id,
+      optional: false,
+    }),
   },
 }));
 

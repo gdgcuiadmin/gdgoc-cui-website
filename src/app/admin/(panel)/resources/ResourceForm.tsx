@@ -2,20 +2,38 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
+
 import ColorDot from "@/components/admin/ColorDot";
 import Field from "@/components/admin/Field";
 import FormFooter from "@/components/admin/FormFooter";
 import FormSection from "@/components/admin/FormSection";
 import { Input } from "@/components/admin/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/admin/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/admin/ui/select";
 import { Textarea } from "@/components/admin/ui/textarea";
 import { useActionSubmit } from "@/components/admin/use-action-form";
-import { GOOGLE_COLORS, RESOURCE_ICONS, resourceFormSchema, type ResourceFormInput } from "@/lib/admin/content-schemas";
+import {
+  GOOGLE_COLORS,
+  RESOURCE_ICONS,
+  resourceFormSchema,
+  type ResourceFormInput,
+} from "@/lib/admin/content-schemas";
 import { saveResource } from "@/server/actions/content";
 import type { ResourceRow } from "@/server/queries/content";
 
-const asIcon = (v: string | undefined) => (RESOURCE_ICONS as readonly string[]).includes(v ?? "") ? (v as ResourceFormInput["icon"]) : "BookOpen";
-const asColor = (v: string | undefined) => (GOOGLE_COLORS as readonly string[]).includes(v ?? "") ? (v as ResourceFormInput["color"]) : "blue";
+const asIcon = (v: string | undefined) =>
+  (RESOURCE_ICONS as readonly string[]).includes(v ?? "")
+    ? (v as ResourceFormInput["icon"])
+    : "BookOpen";
+const asColor = (v: string | undefined) =>
+  (GOOGLE_COLORS as readonly string[]).includes(v ?? "")
+    ? (v as ResourceFormInput["color"])
+    : "blue";
 
 const toInput = (r: ResourceRow | null): ResourceFormInput => ({
   name: r?.name ?? "",
@@ -27,8 +45,17 @@ const toInput = (r: ResourceRow | null): ResourceFormInput => ({
   orderIndex: r?.orderIndex ?? 0,
 });
 
-export default function ResourceForm({ resource, categories }: { resource: ResourceRow | null; categories: string[] }) {
-  const form = useForm({ resolver: zodResolver(resourceFormSchema), defaultValues: toInput(resource) });
+export default function ResourceForm({
+  resource,
+  categories,
+}: {
+  resource: ResourceRow | null;
+  categories: string[];
+}) {
+  const form = useForm({
+    resolver: zodResolver(resourceFormSchema),
+    defaultValues: toInput(resource),
+  });
   const { register, control, formState } = form;
   const { errors } = formState;
   const onSubmit = useActionSubmit(form, (values) => saveResource(resource?.id ?? null, values), {
@@ -43,16 +70,36 @@ export default function ResourceForm({ resource, categories }: { resource: Resou
           <Input id="name" aria-invalid={Boolean(errors.name)} {...register("name")} />
         </Field>
         <Field label="Link" htmlFor="url" error={errors.url?.message}>
-          <Input id="url" type="url" inputMode="url" placeholder="https://" aria-invalid={Boolean(errors.url)} {...register("url")} />
+          <Input
+            id="url"
+            type="url"
+            inputMode="url"
+            placeholder="https://"
+            aria-invalid={Boolean(errors.url)}
+            {...register("url")}
+          />
         </Field>
         <Field label="Description" htmlFor="description" error={errors.description?.message}>
           <Textarea id="description" rows={3} {...register("description")} />
         </Field>
       </FormSection>
 
-      <FormSection title="Grouping" description="Resources are grouped by category on the site, then sorted by order.">
-        <Field label="Category" htmlFor="category" hint="Pick an existing one or type a new one." error={errors.category?.message}>
-          <Input id="category" list="resource-categories" aria-invalid={Boolean(errors.category)} {...register("category")} />
+      <FormSection
+        title="Grouping"
+        description="Resources are grouped by category on the site, then sorted by order."
+      >
+        <Field
+          label="Category"
+          htmlFor="category"
+          hint="Pick an existing one or type a new one."
+          error={errors.category?.message}
+        >
+          <Input
+            id="category"
+            list="resource-categories"
+            aria-invalid={Boolean(errors.category)}
+            {...register("category")}
+          />
           <datalist id="resource-categories">
             {categories.map((c) => (
               <option key={c} value={c} />
@@ -101,12 +148,22 @@ export default function ResourceForm({ resource, categories }: { resource: Resou
             )}
           />
           <Field label="Order" htmlFor="orderIndex" error={errors.orderIndex?.message}>
-            <Input id="orderIndex" type="number" min={0} step={1} {...register("orderIndex", { valueAsNumber: true })} />
+            <Input
+              id="orderIndex"
+              type="number"
+              min={0}
+              step={1}
+              {...register("orderIndex", { valueAsNumber: true })}
+            />
           </Field>
         </div>
       </FormSection>
 
-      <FormFooter cancelHref="/admin/resources" submitting={formState.isSubmitting} submitLabel={resource ? "Save resource" : "Add resource"} />
+      <FormFooter
+        cancelHref="/admin/resources"
+        submitting={formState.isSubmitting}
+        submitLabel={resource ? "Save resource" : "Add resource"}
+      />
     </form>
   );
 }

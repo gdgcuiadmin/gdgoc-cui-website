@@ -1,4 +1,5 @@
 import { pgTable, text, unique, uuid } from "drizzle-orm/pg-core";
+
 import { createdAt, id, imageSrcCheck, updatedAt } from "./columns";
 import { events } from "./content";
 

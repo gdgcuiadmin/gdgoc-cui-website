@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
+
 import ColorDot from "@/components/admin/ColorDot";
 import Field from "@/components/admin/Field";
 import FormFooter from "@/components/admin/FormFooter";
@@ -9,7 +10,13 @@ import FormSection from "@/components/admin/FormSection";
 import ImageField from "@/components/admin/ImageField";
 import TagsField from "@/components/admin/TagsField";
 import { Input } from "@/components/admin/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/admin/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/admin/ui/select";
 import { Textarea } from "@/components/admin/ui/textarea";
 import { useActionSubmit } from "@/components/admin/use-action-form";
 import { eventFormSchema, GOOGLE_COLORS, type EventFormInput } from "@/lib/admin/content-schemas";
@@ -17,7 +24,11 @@ import { saveEvent } from "@/server/actions/content";
 import type { EventRow } from "@/server/queries/content";
 
 const STATUSES = [
-  { value: "upcoming", label: "Upcoming", hint: "Shown under upcoming events until the date passes." },
+  {
+    value: "upcoming",
+    label: "Upcoming",
+    hint: "Shown under upcoming events until the date passes.",
+  },
   { value: "completed", label: "Completed", hint: "Shown under past events." },
   { value: "cancelled", label: "Cancelled", hint: "Hidden from the site." },
 ] as const;
@@ -55,9 +66,19 @@ export default function EventForm({ event }: { event: EventRow | null }) {
         </Field>
         <div className="grid gap-5 sm:grid-cols-2">
           <Field label="Date" htmlFor="date" error={errors.date?.message}>
-            <Input id="date" type="date" aria-invalid={Boolean(errors.date)} {...register("date")} />
+            <Input
+              id="date"
+              type="date"
+              aria-invalid={Boolean(errors.date)}
+              {...register("date")}
+            />
           </Field>
-          <Field label="Time" htmlFor="time" hint="Free text, e.g. 2:00 PM – 5:00 PM" error={errors.time?.message}>
+          <Field
+            label="Time"
+            htmlFor="time"
+            hint="Free text, e.g. 2:00 PM – 5:00 PM"
+            error={errors.time?.message}
+          >
             <Input id="time" {...register("time")} />
           </Field>
         </div>
@@ -65,7 +86,13 @@ export default function EventForm({ event }: { event: EventRow | null }) {
           <Input id="location" {...register("location")} />
         </Field>
         <Field label="Tags" htmlFor="tags" error={errors.tags?.message}>
-          <Controller control={control} name="tags" render={({ field }) => <TagsField id="tags" value={field.value} onChange={field.onChange} />} />
+          <Controller
+            control={control}
+            name="tags"
+            render={({ field }) => (
+              <TagsField id="tags" value={field.value} onChange={field.onChange} />
+            )}
+          />
         </Field>
       </FormSection>
 
@@ -75,7 +102,11 @@ export default function EventForm({ event }: { event: EventRow | null }) {
             control={control}
             name="status"
             render={({ field }) => (
-              <Field label="Status" htmlFor="status" hint={STATUSES.find((s) => s.value === field.value)?.hint}>
+              <Field
+                label="Status"
+                htmlFor="status"
+                hint={STATUSES.find((s) => s.value === field.value)?.hint}
+              >
                 <Select value={field.value} onValueChange={field.onChange}>
                   <SelectTrigger id="status" className="w-full">
                     <SelectValue />
@@ -112,22 +143,50 @@ export default function EventForm({ event }: { event: EventRow | null }) {
             )}
           />
         </div>
-        <Field label="Image" htmlFor="imageUrl" hint="Optional. Landscape works best." error={errors.imageUrl?.message}>
+        <Field
+          label="Image"
+          htmlFor="imageUrl"
+          hint="Optional. Landscape works best."
+          error={errors.imageUrl?.message}
+        >
           <Controller
             control={control}
             name="imageUrl"
-            render={({ field }) => <ImageField id="imageUrl" target="events" value={field.value} onChange={field.onChange} invalid={Boolean(errors.imageUrl)} />}
+            render={({ field }) => (
+              <ImageField
+                id="imageUrl"
+                target="events"
+                value={field.value}
+                onChange={field.onChange}
+                invalid={Boolean(errors.imageUrl)}
+              />
+            )}
           />
         </Field>
       </FormSection>
 
       <FormSection title="Registration" description="Leave empty if there's no sign-up link.">
-        <Field label="Registration link" htmlFor="registrationUrl" error={errors.registrationUrl?.message}>
-          <Input id="registrationUrl" type="url" inputMode="url" placeholder="https://" aria-invalid={Boolean(errors.registrationUrl)} {...register("registrationUrl")} />
+        <Field
+          label="Registration link"
+          htmlFor="registrationUrl"
+          error={errors.registrationUrl?.message}
+        >
+          <Input
+            id="registrationUrl"
+            type="url"
+            inputMode="url"
+            placeholder="https://"
+            aria-invalid={Boolean(errors.registrationUrl)}
+            {...register("registrationUrl")}
+          />
         </Field>
       </FormSection>
 
-      <FormFooter cancelHref="/admin/events" submitting={formState.isSubmitting} submitLabel={event ? "Save event" : "Create event"} />
+      <FormFooter
+        cancelHref="/admin/events"
+        submitting={formState.isSubmitting}
+        submitLabel={event ? "Save event" : "Create event"}
+      />
     </form>
   );
 }

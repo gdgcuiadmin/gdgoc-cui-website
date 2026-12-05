@@ -3,10 +3,26 @@ import { ArrowIcon } from "@/components/ui/Icons";
 import { STATS } from "@/lib/links";
 
 const FORMATS = [
-  { name: "Workshops", detail: "Hands-on sessions. Bring a laptop and leave with something that runs.", marker: "var(--color-red)" },
-  { name: "Tech talks", detail: "People from industry, and our own seniors, on the work they actually do.", marker: "var(--color-yellow)" },
-  { name: "Study jams", detail: "Learn one Google technology together over a few weeks.", marker: "var(--color-green)" },
-  { name: "Hackathons", detail: "A day to build something real with a team, judged by people who build for a living.", marker: "var(--color-paper)" },
+  {
+    name: "Workshops",
+    detail: "Hands-on sessions. Bring a laptop and leave with something that runs.",
+    marker: "var(--color-red)",
+  },
+  {
+    name: "Tech talks",
+    detail: "People from industry, and our own seniors, on the work they actually do.",
+    marker: "var(--color-yellow)",
+  },
+  {
+    name: "Study jams",
+    detail: "Learn one Google technology together over a few weeks.",
+    marker: "var(--color-green)",
+  },
+  {
+    name: "Hackathons",
+    detail: "A day to build something real with a team, judged by people who build for a living.",
+    marker: "var(--color-paper)",
+  },
 ];
 
 export default function WhoWeAre() {
@@ -17,7 +33,8 @@ export default function WhoWeAre() {
           Who we are
         </p>
         <h2 id="who-title" className="who-statement" data-reveal="lines">
-          We&rsquo;re students at COMSATS Lahore who like building things. This is where we teach each other how.
+          We&rsquo;re students at COMSATS Lahore who like building things. This is where we teach
+          each other how.
         </h2>
 
         <p className="who-numbers" data-reveal="up">
@@ -33,7 +50,11 @@ export default function WhoWeAre() {
         <ul className="who-formats" data-reveal="stagger">
           {FORMATS.map((format) => (
             <li key={format.name} className="who-format">
-              <span className="who-format-marker slab" style={{ background: format.marker }} aria-hidden="true" />
+              <span
+                className="who-format-marker slab"
+                style={{ background: format.marker }}
+                aria-hidden="true"
+              />
               <span className="who-format-name">{format.name}</span>
               <span className="who-format-detail">{format.detail}</span>
             </li>

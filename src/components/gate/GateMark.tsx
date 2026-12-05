@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+
 import { BARS, BAR_RADIUS, GOOGLE_HEX, PORTAL, SLABS, VIEWBOX, pointsAttr } from "./gate-shape";
 
 interface GateMarkProps {
@@ -19,7 +20,13 @@ export default function GateMark({ className, label }: GateMarkProps) {
     >
       <polygon data-gate-portal points={pointsAttr(PORTAL)} fill="transparent" />
       {SLABS.map((slab, index) => (
-        <polygon key={slab.id} data-gate-slab={slab.id} style={order(index)} points={pointsAttr(slab.points)} fill="currentColor" />
+        <polygon
+          key={slab.id}
+          data-gate-slab={slab.id}
+          style={order(index)}
+          points={pointsAttr(slab.points)}
+          fill="currentColor"
+        />
       ))}
       <g data-gate-brackets>
         {BARS.map((bar, index) => (

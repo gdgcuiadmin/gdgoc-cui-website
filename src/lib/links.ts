@@ -1,5 +1,6 @@
 export const LINKS = {
-  community: "https://gdg.community.dev/gdg-on-campus-comsats-university-islamabad-lahore-campus-lahore-pakistan/",
+  community:
+    "https://gdg.community.dev/gdg-on-campus-comsats-university-islamabad-lahore-campus-lahore-pakistan/",
   whatsapp: "https://chat.whatsapp.com/JFMjnJaTSZZD7gyDSSZ8ZM",
   instagram: "https://www.instagram.com/gdgoc.cuilhr/",
   linkedin: "https://www.linkedin.com/company/gdsccuilhr",

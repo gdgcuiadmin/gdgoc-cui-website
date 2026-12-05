@@ -3,9 +3,11 @@
 // Usage: pnpm user:add <email> [admin|editor] [name]
 // Prints a generated password once. Setting a new password also signs the person out everywhere.
 import { randomBytes } from "node:crypto";
+
 import { hashPassword } from "better-auth/crypto";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
+
 import { account, allowlist, session, user } from "../src/server/db/schema";
 import { connect, describeError } from "./db";
 
@@ -29,24 +31,40 @@ async function main([email, role, name]: [string, "admin" | "editor", string?]) 
   const hash = await hashPassword(password);
   try {
     const created = await db.transaction(async (tx) => {
-      await tx.insert(allowlist).values({ email, role }).onConflictDoUpdate({ target: allowlist.email, set: { role } });
+      await tx
+        .insert(allowlist)
+        .values({ email, role })
+        .onConflictDoUpdate({ target: allowlist.email, set: { role } });
 
-      const [existing] = await tx.select({ id: user.id }).from(user).where(eq(user.email, email)).limit(1);
+      const [existing] = await tx
+        .select({ id: user.id })
+        .from(user)
+        .where(eq(user.email, email))
+        .limit(1);
       const userId =
         existing?.id ??
-        (await tx
-          .insert(user)
-          .values({ email, name: name ?? email.split("@")[0]!, role, emailVerified: true })
-          .returning({ id: user.id }))[0]!.id;
-      await tx.update(user).set({ role, ...(name ? { name } : {}) }).where(eq(user.id, userId));
+        (
+          await tx
+            .insert(user)
+            .values({ email, name: name ?? email.split("@")[0]!, role, emailVerified: true })
+            .returning({ id: user.id })
+        )[0]!.id;
+      await tx
+        .update(user)
+        .set({ role, ...(name ? { name } : {}) })
+        .where(eq(user.id, userId));
 
       const [credential] = await tx
         .select({ id: account.id })
         .from(account)
         .where(and(eq(account.userId, userId), eq(account.providerId, "credential")))
         .limit(1);
-      if (credential) await tx.update(account).set({ password: hash }).where(eq(account.id, credential.id));
-      else await tx.insert(account).values({ userId, accountId: userId, providerId: "credential", password: hash });
+      if (credential)
+        await tx.update(account).set({ password: hash }).where(eq(account.id, credential.id));
+      else
+        await tx
+          .insert(account)
+          .values({ userId, accountId: userId, providerId: "credential", password: hash });
 
       await tx.delete(session).where(eq(session.userId, userId));
       return !existing;

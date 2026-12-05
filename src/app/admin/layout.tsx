@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+
 import { Toaster } from "@/components/admin/ui/sonner";
 import { TooltipProvider } from "@/components/admin/ui/tooltip";
 import { SITE_URL } from "@/lib/links";
+
 import "./admin.css";
 
 // The admin's own root layout: none of the public site's nav, motion or styles load here.
